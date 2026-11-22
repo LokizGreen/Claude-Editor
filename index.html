@@ -1,0 +1,3009 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-black select-none">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shadows of the Abandoned - Chapter V</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Inter:wght@300;400;600;700&family=Share+Tech+Mono&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            user-select: none;
+            background-color: #030303;
+            color: #d4d4d8;
+        }
+
+        .font-horror { font-family: 'Cinzel', serif; }
+        .font-note { font-family: 'Cormorant Garamond', serif; }
+        .font-mono-tech { font-family: 'Share Tech Mono', monospace; }
+
+        /* Subtle Film Grain & VHS Camcorder Overlay */
+        .film-grain {
+            background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+            background-size: 4px 4px;
+            pointer-events: none;
+        }
+
+        .vhs-overlay {
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.22) 50%);
+            background-size: 100% 3px;
+            pointer-events: none;
+        }
+
+        /* Sanity & Damage Vignette */
+        #sanity-vignette {
+            transition: opacity 0.25s ease-out;
+            background: radial-gradient(circle, transparent 35%, rgba(120, 0, 0, 0.78) 85%, rgba(45, 0, 0, 0.98) 100%);
+        }
+
+        /* Bear Trap Blood Screen */
+        #trap-vignette {
+            background: radial-gradient(circle, rgba(150, 0, 0, 0.25) 20%, rgba(110, 0, 0, 0.9) 100%);
+        }
+
+        /* Aged Parchment Note Styling */
+        .aged-paper {
+            background: linear-gradient(135deg, #d6c7a9 0%, #bfa982 50%, #9c845c 100%);
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.95), inset 0 0 45px rgba(60, 35, 15, 0.55);
+            color: #1c130d;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { text-shadow: 0 0 18px rgba(185, 28, 28, 0.45); }
+            50% { text-shadow: 0 0 32px rgba(220, 38, 38, 0.85); }
+        }
+        .title-glow { animation: pulseGlow 4s infinite ease-in-out; }
+
+        @keyframes glitch {
+            0% { transform: translate(0) scale(1); }
+            25% { transform: translate(-8px, 6px) scale(1.06); }
+            50% { transform: translate(8px, -6px) scale(1.02); }
+            75% { transform: translate(-6px, -4px) scale(1.08); }
+            100% { transform: translate(0) scale(1); }
+        }
+        .glitch-active { animation: glitch 0.12s infinite; }
+    </style>
+</head>
+<body class="h-full w-full relative overflow-hidden bg-black text-zinc-200 select-none">
+
+    <!-- 3D WebGL Canvas Container -->
+    <div id="canvas-container" class="absolute inset-0 w-full h-full z-0"></div>
+
+    <!-- Subtle Film Grain -->
+    <div class="film-grain absolute inset-0 z-10 opacity-60"></div>
+
+    <!-- Optional Scanline Cam Overlay -->
+    <div id="vhs-effects" class="vhs-overlay absolute inset-0 z-10 hidden">
+        <div class="absolute top-5 right-7 text-red-600/80 font-mono-tech text-xs tracking-widest flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-red-600 animate-ping"></span> REC // CAM_05
+        </div>
+    </div>
+
+    <!-- Sanity / Fear Vignette -->
+    <div id="sanity-vignette" class="absolute inset-0 z-10 pointer-events-none opacity-0"></div>
+
+    <!-- Bear Trap Escape Overlay -->
+    <div id="trap-vignette" class="absolute inset-0 z-30 hidden flex flex-col items-center justify-center pointer-events-none">
+        <div class="bg-black/85 border border-red-700/80 px-8 py-5 rounded-xl text-center shadow-2xl">
+            <div class="text-red-500 font-horror text-2xl font-bold tracking-widest mb-1">CAUGHT IN A BEAR TRAP!</div>
+            <div class="text-xs font-mono-tech text-zinc-300 mb-3">THE CARETAKER HEARD THE SNAP — BREAK FREE NOW!</div>
+            <div class="w-64 bg-zinc-900 h-3 rounded-full overflow-hidden border border-red-900 mx-auto mb-2">
+                <div id="trap-progress-bar" class="bg-red-600 h-full w-0 transition-all duration-75"></div>
+            </div>
+            <div class="text-sm font-mono-tech text-yellow-400 font-bold animate-bounce">
+                MASH [SPACE] TO PRY OPEN
+            </div>
+        </div>
+    </div>
+
+    <!-- CROSSHAIR -->
+    <div id="crosshair" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none hidden">
+        <div id="dot" class="w-1.5 h-1.5 bg-white/80 rounded-full shadow-[0_0_8px_rgba(255,255,255,0.9)] transition-all duration-150"></div>
+    </div>
+
+    <!-- INTERACTION PROMPT HUD -->
+    <div id="interaction-prompt" class="absolute top-[62%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none hidden">
+        <div class="bg-zinc-950/90 backdrop-blur-md border border-zinc-700/80 text-zinc-100 font-mono-tech px-4 py-2 rounded-lg shadow-2xl flex items-center gap-3">
+            <span id="prompt-key" class="bg-red-950/80 text-red-400 font-bold px-2 py-0.5 rounded text-xs border border-red-700/60">E</span>
+            <span id="prompt-text" class="text-xs tracking-wider uppercase">Interact</span>
+        </div>
+    </div>
+
+    <!-- SUBTITLE / SCARE NOTIFICATION BANNER -->
+    <div id="scare-subtitle" class="absolute bottom-28 left-1/2 -translate-x-1/2 z-20 pointer-events-none hidden">
+        <div class="bg-black/75 border-l-2 border-red-600 px-5 py-2 text-xs font-note italic text-zinc-200 tracking-wide shadow-xl">
+            <span id="subtitle-text">Something is moving upstairs...</span>
+        </div>
+    </div>
+
+    <!-- CHASE SEQUENCE BANNER -->
+    <div id="chase-banner" class="absolute top-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none hidden">
+        <div class="bg-red-950/90 border border-red-500/80 px-6 py-2 rounded-lg font-horror text-sm md:text-base font-bold tracking-[0.25em] text-red-200 shadow-[0_0_25px_rgba(220,38,38,0.75)] animate-pulse flex items-center gap-3">
+            <i class="fa-solid fa-skull-crossbones text-red-400"></i>
+            <span id="chase-banner-text">THE CARETAKER IS CHASING YOU — RUN!</span>
+        </div>
+    </div>
+
+    <!-- ESCAPE CUTSCENE CINEMATIC OVERLAY -->
+    <div id="escape-cutscene-overlay" class="absolute inset-0 z-40 pointer-events-none hidden flex flex-col justify-between p-8">
+        <div class="flex justify-between items-center font-mono-tech text-xs tracking-widest text-amber-300/90 bg-black/60 px-4 py-2 rounded border border-amber-500/30 self-start">
+            <span><i class="fa-solid fa-film mr-2 text-amber-400"></i>ESCAPE SEQUENCE</span>
+            <span class="text-zinc-400">LILY • TOBY • MAYA BEHIND YOU</span>
+        </div>
+        <div class="text-center space-y-2 bg-gradient-to-t from-black/90 via-black/60 to-transparent py-6 px-4 rounded-xl">
+            <div id="cutscene-caption" class="font-horror text-xl md:text-2xl font-bold tracking-wider text-amber-200 drop-shadow">
+                You throw open the heavy mansion doors with all three children right behind you!
+            </div>
+        </div>
+    </div>
+
+    <!-- GAMEPLAY HUD -->
+    <div id="game-hud" class="absolute inset-0 z-20 pointer-events-none p-5 flex flex-col justify-between hidden">
+        <!-- Top Row: Telemetry, Generator Status & Missing Kids -->
+        <div class="flex flex-wrap justify-between items-start gap-4">
+            <!-- Left: FPS & Generator Power Timer -->
+            <div class="space-y-2">
+                <div class="bg-zinc-950/80 backdrop-blur-md border border-zinc-800 px-3.5 py-2 rounded-lg font-mono-tech text-[11px] text-zinc-300 shadow-xl">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-zinc-500">FPS</span>
+                        <span id="fps-val" class="text-emerald-400 font-bold">60</span>
+                        <span class="text-zinc-700">|</span>
+                        <span id="frametime-val" class="text-zinc-400">16.6 ms</span>
+                        <span class="text-zinc-700">|</span>
+                        <span id="multiplayer-status" class="text-amber-500">SOLO</span>
+                    </div>
+                </div>
+
+                <!-- Basement Generator Status -->
+                <div id="generator-hud" class="bg-zinc-950/85 backdrop-blur-md border border-zinc-800 px-3.5 py-2.5 rounded-lg font-mono-tech text-xs shadow-xl">
+                    <div class="flex items-center justify-between gap-4">
+                        <span class="text-zinc-400 flex items-center gap-1.5">
+                            <i id="gen-icon" class="fa-solid fa-bolt text-amber-400"></i> GENERATOR
+                        </span>
+                        <span id="gen-timer-text" class="text-emerald-400 font-bold">05:00</span>
+                    </div>
+                    <div id="gen-warning-sub" class="text-[10px] text-zinc-500 mt-0.5">
+                        Mansion lights operational
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Objective & Inventory -->
+            <div class="bg-zinc-950/85 backdrop-blur-md border border-zinc-800 p-4 rounded-lg shadow-2xl min-w-[255px]">
+                <div class="text-red-500 font-horror text-xs uppercase tracking-widest font-bold mb-2.5 flex items-center justify-between border-b border-zinc-800 pb-1.5">
+                    <span><i class="fa-solid fa-children mr-1.5"></i> Missing Children</span>
+                    <span><span id="kids-count">0</span> / 3</span>
+                </div>
+                <div class="space-y-1.5 text-xs font-mono-tech">
+                    <div id="kid-lily" class="flex items-center justify-between text-zinc-400">
+                        <span>Lily (West Nursery)</span>
+                        <span class="status-tag text-[10px] bg-red-950/70 text-red-400 px-2 py-0.5 rounded border border-red-900/50">MISSING</span>
+                    </div>
+                    <div id="kid-toby" class="flex items-center justify-between text-zinc-400">
+                        <span>Toby (East Cellar)</span>
+                        <span class="status-tag text-[10px] bg-red-950/70 text-red-400 px-2 py-0.5 rounded border border-red-900/50">MISSING</span>
+                    </div>
+                    <div id="kid-maya" class="flex items-center justify-between text-zinc-400">
+                        <span>Maya (Master Suite)</span>
+                        <span class="status-tag text-[10px] bg-red-950/70 text-red-400 px-2 py-0.5 rounded border border-red-900/50">MISSING</span>
+                    </div>
+                </div>
+
+                <!-- Carried Heavy Item Slot (Car Battery for Generator) -->
+                <div class="mt-3 pt-2 border-t border-zinc-800 flex items-center justify-between text-[11px] font-mono-tech">
+                    <span class="text-zinc-500">HELD ITEM:</span>
+                    <span id="held-item-label" class="text-zinc-400">None</span>
+                </div>
+
+                <div id="escape-objective" class="mt-2.5 pt-2 border-t border-red-900/40 text-[11px] text-amber-400 font-mono-tech hidden animate-pulse">
+                    ALL 3 RESCUED! UNLOCK THE FRONT GATE!
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Row: Heartbeat, Controls & Flashlight/Stamina -->
+        <div class="flex flex-wrap justify-between items-end gap-4">
+            <div class="space-y-2">
+                <!-- Hiding Indicator -->
+                <div id="hiding-badge" class="hidden bg-emerald-950/90 border border-emerald-600/60 text-emerald-300 px-3.5 py-1.5 rounded-lg font-mono-tech text-xs flex items-center gap-2">
+                    <i class="fa-solid fa-eye-slash"></i> HIDDEN IN CLOSET — HOLD BREATH ([E] TO EXIT)
+                </div>
+
+                <!-- Pulse Monitor -->
+                <div class="bg-zinc-950/80 backdrop-blur-md border border-zinc-800 px-4 py-2 rounded-lg flex items-center gap-3">
+                    <i class="fa-solid fa-heart-pulse text-red-500 animate-pulse text-base" id="pulse-icon"></i>
+                    <div>
+                        <div class="text-[10px] font-mono-tech text-zinc-500 uppercase">Pulse / Proximity</div>
+                        <div class="text-xs font-mono-tech font-bold text-red-400" id="pulse-text">74 BPM — Quiet</div>
+                    </div>
+                </div>
+
+                <div class="text-[10px] font-mono-tech text-zinc-400 bg-zinc-950/75 px-3 py-1.5 rounded-lg border border-zinc-800/80 flex flex-wrap gap-3">
+                    <span><strong class="text-zinc-200">WASD</strong> Move</span>
+                    <span><strong class="text-zinc-200">SHIFT</strong> Sprint</span>
+                    <span><strong class="text-zinc-200">C</strong> Crouch</span>
+                    <span><strong class="text-zinc-200">F</strong> Flashlight</span>
+                    <span><strong class="text-zinc-200">E</strong> Interact / Hide</span>
+                </div>
+            </div>
+
+            <!-- Flashlight & Stamina -->
+            <div class="w-64 space-y-2.5 bg-zinc-950/85 backdrop-blur-md border border-zinc-800 p-3.5 rounded-lg shadow-2xl">
+                <div>
+                    <div class="flex justify-between text-[11px] font-mono-tech text-zinc-300 mb-1">
+                        <span><i class="fa-solid fa-lightbulb text-amber-400 mr-1"></i> FLASHLIGHT</span>
+                        <span id="battery-pct" class="text-amber-400 font-bold">100%</span>
+                    </div>
+                    <div class="w-full bg-zinc-900 rounded-full h-2 overflow-hidden border border-zinc-800">
+                        <div id="battery-bar" class="bg-amber-400 h-full w-full transition-all duration-200"></div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-[11px] font-mono-tech text-zinc-300 mb-1">
+                        <span><i class="fa-solid fa-person-running text-sky-400 mr-1"></i> STAMINA</span>
+                        <span id="stamina-pct" class="text-sky-400 font-bold">100%</span>
+                    </div>
+                    <div class="w-full bg-zinc-900 rounded-full h-2 overflow-hidden border border-zinc-800">
+                        <div id="stamina-bar" class="bg-sky-400 h-full w-full transition-all duration-150"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FLOOR NOTE READER MODAL -->
+    <div id="note-modal" class="absolute inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-6 hidden">
+        <div class="aged-paper max-w-md w-full p-8 rounded-sm relative transform -rotate-1 border border-amber-950/60">
+            <div class="text-[11px] font-mono-tech uppercase tracking-widest text-amber-950/70 mb-2 border-b border-amber-950/30 pb-1 flex justify-between">
+                <span id="note-header">RECOVERED NOTE #01</span>
+                <span>BLACKWOOD ESTATE</span>
+            </div>
+            <h3 id="note-title" class="font-horror text-xl font-bold text-red-950 mb-4">Do Not Let The Power Die</h3>
+            <p id="note-body" class="font-note text-lg leading-relaxed text-zinc-900 whitespace-pre-line mb-6">
+                If you are reading this, keep moving...
+            </p>
+            <button id="btn-close-note" class="w-full bg-zinc-900 hover:bg-black text-amber-100 font-mono-tech text-xs uppercase tracking-widest py-2.5 rounded transition">
+                Put Note Away [E / ESC]
+            </button>
+        </div>
+    </div>
+
+    <!-- GRANNY 5 INSPIRED AAA HORROR MAIN MENU (LEFT-ALIGNED OVER LIVE 3D MANSION SCENE) -->
+    <div id="main-menu" class="absolute inset-0 z-40 bg-gradient-to-r from-black/95 via-black/75 to-transparent flex items-center p-8 md:p-16">
+        <div class="max-w-lg w-full space-y-8">
+            <!-- Game Title Header -->
+            <div class="space-y-2">
+                <div class="text-[11px] font-mono-tech text-red-500 uppercase tracking-[0.35em]">
+                    BLACKWOOD ESTATE • CHAPTER V
+                </div>
+                <h1 class="text-5xl md:text-6xl font-horror font-black text-zinc-100 tracking-wider leading-none title-glow">
+                    SHADOWS OF THE<br><span class="text-red-700">ABANDONED</span>
+                </h1>
+                <p class="text-xs font-note italic text-zinc-400 text-base pt-1">
+                    "Three children entered the manor at dusk. Keep the basement generator alive, watch your step for iron traps, and never let The Caretaker see you."
+                </p>
+            </div>
+
+            <!-- Investigator Name -->
+            <div class="max-w-xs">
+                <label class="block text-[10px] font-mono-tech text-zinc-500 uppercase tracking-widest mb-1.5">
+                    Investigator Alias
+                </label>
+                <input type="text" id="player-name-input" value="Investigator" maxlength="16"
+                    class="w-full bg-zinc-950/90 border border-zinc-800 focus:border-red-700 rounded px-3.5 py-2 text-sm text-zinc-100 font-mono-tech focus:outline-none transition" />
+            </div>
+
+            <!-- Clean AAA Vertical Menu Actions -->
+            <div class="space-y-2.5 max-w-xs">
+                <button id="btn-solo" class="w-full text-left px-5 py-3.5 bg-red-950/80 hover:bg-red-900 border-l-4 border-red-600 text-zinc-100 font-horror tracking-widest text-sm uppercase transition flex items-center justify-between group">
+                    <span>Play Solo</span>
+                    <i class="fa-solid fa-chevron-right text-xs text-red-400 group-hover:translate-x-1 transition"></i>
+                </button>
+
+                <button id="btn-multiplayer" class="w-full text-left px-5 py-3.5 bg-zinc-950/90 hover:bg-zinc-900 border-l-4 border-zinc-700 hover:border-red-600 text-zinc-200 font-horror tracking-widest text-sm uppercase transition flex items-center justify-between group">
+                    <span>Co-Op Multiplayer</span>
+                    <i class="fa-solid fa-users text-xs text-zinc-400 group-hover:text-red-400 transition"></i>
+                </button>
+            </div>
+
+            <!-- Co-Op Room Drawer -->
+            <div id="multiplayer-panel" class="hidden max-w-sm bg-zinc-950/95 border border-zinc-800 p-4 rounded-lg space-y-3 shadow-2xl">
+                <div class="flex items-center justify-between text-[11px] font-mono-tech text-zinc-400">
+                    <span>CO-OP INVESTIGATION LOBBY</span>
+                    <span class="text-red-500">1–4 PLAYERS</span>
+                </div>
+                <button id="btn-create-room" class="w-full bg-red-900 hover:bg-red-800 text-white text-xs font-mono-tech uppercase tracking-wider py-2.5 px-4 rounded transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-plus"></i> Host New 3D Lobby
+                </button>
+                <div class="flex gap-2">
+                    <input type="text" id="room-code-input" placeholder="ROOM CODE" maxlength="8"
+                        class="flex-1 bg-black border border-zinc-800 rounded px-3 py-2 text-xs text-white font-mono-tech uppercase tracking-widest focus:border-red-700 focus:outline-none" />
+                    <button id="btn-join-room" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-mono-tech uppercase px-4 py-2 rounded transition">
+                        Join
+                    </button>
+                </div>
+                <div id="lobby-error-msg" class="text-[11px] text-red-400 font-mono-tech hidden"></div>
+            </div>
+
+            <!-- Subtle Footer Hint -->
+            <div class="text-[11px] font-mono-tech text-zinc-600 space-y-1 pt-2">
+                <div>• Read notes on the floor for survival clues & battery locations</div>
+                <div>• Generator shuts down every 5 minutes — refuel with a Car Battery</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3D CO-OP WAITING ROOM OVERLAY -->
+    <div id="lobby-overlay" class="absolute inset-0 z-40 pointer-events-none p-6 flex flex-col justify-between hidden">
+        <div class="flex flex-wrap justify-between items-start gap-4 pointer-events-auto">
+            <div class="bg-zinc-950/90 backdrop-blur-md border border-zinc-800 p-4 rounded-lg shadow-2xl">
+                <div class="text-[10px] font-mono-tech text-zinc-500 uppercase tracking-widest">3D BRIEFING ROOM</div>
+                <div class="flex items-center gap-3 mt-1">
+                    <span class="text-xs font-mono-tech text-zinc-400">INVITE CODE:</span>
+                    <span id="lobby-room-code" class="text-xl font-mono-tech font-bold text-amber-400 tracking-widest bg-black px-3 py-1 rounded border border-zinc-800">------</span>
+                    <button id="btn-copy-code" class="bg-zinc-900 hover:bg-zinc-800 text-zinc-200 px-3 py-1.5 rounded text-xs font-mono-tech border border-zinc-700 transition">
+                        <i class="fa-regular fa-copy mr-1"></i> <span id="copy-btn-text">COPY</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-zinc-950/90 backdrop-blur-md border border-zinc-800 p-4 rounded-lg shadow-2xl min-w-[250px]">
+                <div class="text-xs font-mono-tech text-red-500 font-bold mb-2 flex items-center justify-between">
+                    <span>SQUAD ROSTER</span>
+                    <span id="lobby-player-count" class="text-zinc-400">1/4</span>
+                </div>
+                <div id="lobby-players-list" class="space-y-1.5 text-xs font-mono-tech"></div>
+            </div>
+        </div>
+
+        <div class="flex flex-col items-center justify-center gap-3 pointer-events-auto mb-4">
+            <div id="host-controls" class="hidden flex flex-col items-center gap-2">
+                <button id="btn-host-start" class="bg-red-900 hover:bg-red-800 border border-red-500 text-white font-horror text-xl tracking-widest uppercase px-10 py-3.5 rounded shadow-[0_0_30px_rgba(185,28,28,0.5)] transition">
+                    Begin Investigation
+                </button>
+            </div>
+            <div id="guest-waiting-msg" class="hidden bg-zinc-950/90 border border-zinc-800 px-6 py-3 rounded text-xs font-mono-tech text-amber-400 flex items-center gap-3">
+                <i class="fa-solid fa-circle-notch fa-spin"></i> Waiting for Host to enter the mansion...
+            </div>
+            <button id="btn-leave-lobby" class="text-xs font-mono-tech text-zinc-500 hover:text-zinc-200 underline">
+                Leave Lobby
+            </button>
+        </div>
+    </div>
+
+    <!-- PAUSE MENU OVERLAY -->
+    <div id="pause-menu" class="absolute inset-0 z-40 bg-black/85 backdrop-blur-md flex items-center justify-center hidden">
+        <div class="max-w-sm w-full bg-zinc-950 border border-zinc-800 rounded-lg p-6 space-y-5 shadow-2xl">
+            <h2 class="text-2xl font-horror text-red-600 tracking-widest text-center">PAUSED</h2>
+            <div class="space-y-4 font-mono-tech text-xs">
+                <div>
+                    <label class="block text-zinc-400 mb-1">Mouse Sensitivity</label>
+                    <input type="range" id="sensitivity-slider" min="1" max="10" value="5" class="w-full accent-red-600" />
+                </div>
+                <div>
+                    <label class="block text-zinc-400 mb-1">Master Volume</label>
+                    <input type="range" id="volume-slider" min="0" max="100" value="85" class="w-full accent-red-600" />
+                </div>
+                <div class="flex items-center justify-between border-t border-zinc-900 pt-3">
+                    <span class="text-zinc-300">Camcorder Scanlines</span>
+                    <input type="checkbox" id="vhs-toggle" class="w-4 h-4 accent-red-600 cursor-pointer" />
+                </div>
+            </div>
+            <div class="space-y-2 pt-2">
+                <button id="btn-resume" class="w-full bg-red-900 hover:bg-red-800 py-2.5 text-xs rounded text-white font-mono-tech uppercase tracking-wider">
+                    Resume
+                </button>
+                <button id="btn-quit" class="w-full bg-zinc-900 hover:bg-zinc-800 py-2.5 text-xs rounded text-zinc-400 font-mono-tech uppercase tracking-wider">
+                    Quit to Title
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- REALISTIC JUMPSCARE / GAME OVER OVERLAY -->
+    <div id="jumpscare-overlay" class="absolute inset-0 z-50 bg-black flex flex-col items-center justify-center hidden">
+        <div id="monster-face" class="w-80 h-80 mb-4 glitch-active">
+            <svg viewBox="0 0 240 240" class="w-full h-full filter drop-shadow-[0_0_30px_rgba(180,0,0,0.95)]">
+                <defs>
+                    <radialGradient id="skullGrad" cx="50%" cy="45%" r="55%">
+                        <stop offset="0%" stop-color="#3a322d"/>
+                        <stop offset="65%" stop-color="#171311"/>
+                        <stop offset="100%" stop-color="#050404"/>
+                    </radialGradient>
+                </defs>
+                <!-- Gaunt Hollow Skull Contour -->
+                <path d="M 55,40 C 35,85 45,145 75,185 C 95,215 145,215 165,185 C 195,145 205,85 185,40 C 155,15 85,15 55,40 Z" fill="url(#skullGrad)" stroke="#2a0808" stroke-width="3"/>
+                <!-- Sunken Eye Sockets -->
+                <ellipse cx="82" cy="95" rx="22" ry="16" fill="#030303"/>
+                <ellipse cx="158" cy="95" rx="22" ry="16" fill="#030303"/>
+                <!-- Piercing Pinpoint Pupils -->
+                <circle cx="82" cy="95" r="4" fill="#ff1a1a"/>
+                <circle cx="158" cy="95" r="4" fill="#ff1a1a"/>
+                <!-- Nasal Cavity -->
+                <path d="M 120,112 L 111,134 L 120,130 L 129,134 Z" fill="#050505"/>
+                <!-- Torn Jaw & Jagged Teeth -->
+                <path d="M 72,152 Q 120,210 168,152 Q 120,168 72,152 Z" fill="#090202" stroke="#450a0a" stroke-width="3"/>
+                <path d="M 80,155 L 86,172 L 94,157 L 102,176 L 112,158 L 120,178 L 128,158 L 138,176 L 146,157 L 154,172 L 160,155" fill="none" stroke="#c7b9a5" stroke-width="2.5"/>
+            </svg>
+        </div>
+
+        <h2 class="text-4xl md:text-5xl font-horror font-black text-red-700 tracking-widest mb-2">YOU DID NOT SURVIVE</h2>
+        <p class="text-xs font-mono-tech text-zinc-400 mb-6" id="gameover-reason">The Caretaker dragged you into the cellar...</p>
+
+        <button id="btn-restart" class="bg-red-950 hover:bg-red-900 border border-red-700 text-zinc-100 font-mono-tech uppercase tracking-widest px-8 py-3 rounded text-xs transition">
+            Try Again
+        </button>
+    </div>
+
+    <!-- ESCAPE VICTORY OVERLAY -->
+    <div id="victory-overlay" class="absolute inset-0 z-50 bg-zinc-950/95 flex flex-col items-center justify-center hidden p-6 text-center">
+        <div class="max-w-md w-full bg-zinc-900 border border-zinc-700 p-8 rounded-lg shadow-2xl">
+            <h2 class="text-3xl font-horror font-bold text-amber-400 tracking-widest mb-2">ESCAPED BLACKWOOD</h2>
+            <p class="text-sm font-note italic text-zinc-300 mb-6">
+                Lily, Toby, and Maya made it past the iron gates into the dawn. The Caretaker remains locked inside.
+            </p>
+            <div class="bg-black/60 p-4 rounded border border-zinc-800 font-mono-tech text-xs text-zinc-400 space-y-1 mb-6">
+                <div>SURVIVAL TIME: <span id="victory-time" class="text-white font-bold">04:12</span></div>
+                <div>NOTES RECOVERED: <span id="victory-notes" class="text-amber-400 font-bold">0 / 5</span></div>
+            </div>
+            <button id="btn-victory-restart" class="bg-amber-600 hover:bg-amber-500 text-black font-mono-tech font-bold uppercase tracking-wider px-8 py-3 rounded text-xs transition">
+                Return to Title
+            </button>
+        </div>
+    </div>
+
+    <!-- FIREBASE MULTIPLAYER MODULE -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'mansion-horror-v5';
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let authReadyPromise = Promise.resolve(null);
+
+        try {
+            if (typeof __firebase_config !== 'undefined') {
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    authReadyPromise = signInWithCustomToken(auth, __initial_auth_token)
+                        .then(res => { currentUser = res.user; return currentUser; })
+                        .catch(() => signInAnonymously(auth).then(res => { currentUser = res.user; return currentUser; }));
+                } else {
+                    authReadyPromise = signInAnonymously(auth)
+                        .then(res => { currentUser = res.user; return currentUser; });
+                }
+            }
+        } catch (e) {
+            console.log("Local mode active");
+        }
+
+        class MultiplayerManager {
+            constructor() {
+                this.roomId = null;
+                this.isHost = false;
+                this.isMultiplayer = false;
+                this.playerName = 'Investigator';
+                this.unsubRoom = null;
+                this.unsubPlayers = null;
+                this.players = {};
+                this.roomState = null;
+                this.lastSyncTime = 0;
+            }
+
+            async ensureAuth() {
+                await authReadyPromise;
+                if (!currentUser && auth) {
+                    const res = await signInAnonymously(auth);
+                    currentUser = res.user;
+                }
+                return currentUser ? currentUser.uid : ('local-' + Math.random().toString(36).substring(2, 9));
+            }
+
+            generateRoomCode() {
+                const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                let code = '';
+                for (let i = 0; i < 6; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+                return code;
+            }
+
+            async createRoom(playerName) {
+                const uid = await this.ensureAuth();
+                this.playerName = playerName || 'Host';
+                this.roomId = this.generateRoomCode();
+                this.isHost = true;
+                this.isMultiplayer = true;
+
+                if (db && currentUser) {
+                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'horror_rooms', this.roomId);
+                    await setDoc(roomRef, {
+                        code: this.roomId,
+                        hostId: uid,
+                        status: 'LOBBY',
+                        rescuedKids: [],
+                        createdAt: Date.now()
+                    });
+
+                    const playerRef = doc(db, 'artifacts', appId, 'public', 'data', `horror_room_${this.roomId}_players`, uid);
+                    await setDoc(playerRef, {
+                        uid,
+                        name: this.playerName,
+                        isHost: true,
+                        x: 0, y: 1.65, z: 22, yaw: 0,
+                        flashlightOn: true,
+                        updatedAt: Date.now()
+                    });
+
+                    this.subscribeToRoom();
+                } else {
+                    this.players[uid] = { uid, name: this.playerName, isHost: true, x: 0, y: 1.65, z: 22, yaw: 0, flashlightOn: true };
+                    this.roomState = { code: this.roomId, hostId: uid, status: 'LOBBY', rescuedKids: [] };
+                    if (window.gameInstance) window.gameInstance.onLobbyUpdated(this.roomState, this.players);
+                }
+
+                return this.roomId;
+            }
+
+            async joinRoom(code, playerName) {
+                const cleanCode = (code || '').trim().toUpperCase();
+                if (!cleanCode) throw new Error("Enter a valid 6-character room code.");
+
+                const uid = await this.ensureAuth();
+                this.playerName = playerName || 'Investigator';
+                this.roomId = cleanCode;
+                this.isHost = false;
+                this.isMultiplayer = true;
+
+                if (db && currentUser) {
+                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'horror_rooms', cleanCode);
+                    const snap = await getDoc(roomRef);
+                    if (!snap.exists()) throw new Error(`Room "${cleanCode}" does not exist.`);
+
+                    const data = snap.data();
+                    this.isHost = (data.hostId === uid);
+
+                    const playerRef = doc(db, 'artifacts', appId, 'public', 'data', `horror_room_${cleanCode}_players`, uid);
+                    await setDoc(playerRef, {
+                        uid,
+                        name: this.playerName,
+                        isHost: this.isHost,
+                        x: 0, y: 1.65, z: 22, yaw: 0,
+                        flashlightOn: true,
+                        updatedAt: Date.now()
+                    });
+
+                    this.subscribeToRoom();
+                } else {
+                    this.players[uid] = { uid, name: this.playerName, isHost: false, x: 0, y: 1.65, z: 22, yaw: 0, flashlightOn: true };
+                    this.roomState = { code: cleanCode, hostId: 'offline-host', status: 'LOBBY', rescuedKids: [] };
+                    if (window.gameInstance) window.gameInstance.onLobbyUpdated(this.roomState, this.players);
+                }
+
+                return cleanCode;
+            }
+
+            subscribeToRoom() {
+                if (!db || !currentUser || !this.roomId) return;
+                if (this.unsubRoom) this.unsubRoom();
+                if (this.unsubPlayers) this.unsubPlayers();
+
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'horror_rooms', this.roomId);
+                this.unsubRoom = onSnapshot(roomRef, (snap) => {
+                    if (!snap.exists()) return;
+                    this.roomState = snap.data();
+                    if (window.gameInstance) window.gameInstance.onRoomStateChanged(this.roomState, this.players);
+                }, (err) => console.error(err));
+
+                const playersCol = collection(db, 'artifacts', appId, 'public', 'data', `horror_room_${this.roomId}_players`);
+                this.unsubPlayers = onSnapshot(playersCol, (snapshot) => {
+                    const updated = {};
+                    snapshot.forEach(docSnap => { updated[docSnap.id] = docSnap.data(); });
+                    this.players = updated;
+                    if (window.gameInstance) window.gameInstance.onLobbyUpdated(this.roomState, this.players);
+                }, (err) => console.error(err));
+            }
+
+            async hostStartMatch() {
+                if (!this.isHost || !this.roomId) return;
+                if (db && currentUser) {
+                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'horror_rooms', this.roomId);
+                    await updateDoc(roomRef, { status: 'PLAYING', startedAt: Date.now() });
+                } else if (window.gameInstance) {
+                    window.gameInstance.beginActiveMatch();
+                }
+            }
+
+            async syncPlayerTransform(pos, yaw, flashlightOn) {
+                if (!this.isMultiplayer || !db || !currentUser || !this.roomId) return;
+                const now = Date.now();
+                if (now - this.lastSyncTime < 110) return;
+                this.lastSyncTime = now;
+
+                try {
+                    const playerRef = doc(db, 'artifacts', appId, 'public', 'data', `horror_room_${this.roomId}_players`, currentUser.uid);
+                    await updateDoc(playerRef, {
+                        x: Number(pos.x.toFixed(2)),
+                        y: Number(pos.y.toFixed(2)),
+                        z: Number(pos.z.toFixed(2)),
+                        yaw: Number(yaw.toFixed(2)),
+                        flashlightOn,
+                        updatedAt: now
+                    });
+                } catch (e) {}
+            }
+
+            async syncKidRescued(kidName) {
+                if (!this.isMultiplayer || !db || !currentUser || !this.roomId) return;
+                const currentList = (this.roomState && Array.isArray(this.roomState.rescuedKids)) ? this.roomState.rescuedKids : [];
+                if (!currentList.includes(kidName)) {
+                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'horror_rooms', this.roomId);
+                    await updateDoc(roomRef, { rescuedKids: [...currentList, kidName] });
+                }
+            }
+
+            async leaveRoom() {
+                if (this.unsubRoom) this.unsubRoom();
+                if (this.unsubPlayers) this.unsubPlayers();
+                if (db && currentUser && this.roomId) {
+                    try {
+                        const playerRef = doc(db, 'artifacts', appId, 'public', 'data', `horror_room_${this.roomId}_players`, currentUser.uid);
+                        await deleteDoc(playerRef);
+                    } catch (e) {}
+                }
+                this.roomId = null;
+                this.isMultiplayer = false;
+                this.isHost = false;
+            }
+        }
+
+        window.GameApp = {
+            db, auth, appId,
+            mp: new MultiplayerManager(),
+            getUserId: () => currentUser ? currentUser.uid : 'local-player'
+        };
+    </script>
+
+    <!-- MAIN 3D HORROR ENGINE -->
+    <script>
+        // ==========================================
+        // 1. PROCEDURAL HORROR SOUND ENGINE
+        // ==========================================
+        class AudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.masterGain = null;
+                this.initialized = false;
+            }
+
+            init() {
+                if (this.initialized) return;
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioCtx();
+                this.masterGain = this.ctx.createGain();
+                this.masterGain.gain.value = 0.85;
+                this.masterGain.connect(this.ctx.destination);
+                this.initialized = true;
+
+                this.startRainAmbience();
+                this.startSubBassDrone();
+            }
+
+            setVolume(val) {
+                if (this.masterGain) this.masterGain.gain.value = val / 100;
+            }
+
+            playFootstep(isSprinting = false, isCrouching = false) {
+                if (!this.initialized) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                const filter = this.ctx.createBiquadFilter();
+
+                filter.type = 'lowpass';
+                filter.frequency.value = isCrouching ? 180 : (isSprinting ? 650 : 380);
+
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(isSprinting ? 135 : 85, now);
+                osc.frequency.exponentialRampToValueAtTime(28, now + 0.11);
+
+                gain.gain.setValueAtTime(isCrouching ? 0.04 : (isSprinting ? 0.35 : 0.18), now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.masterGain);
+
+                osc.start(now);
+                osc.stop(now + 0.11);
+            }
+
+            playPaperRustle() {
+                if (!this.initialized) return;
+                const now = this.ctx.currentTime;
+                const bufferSize = this.ctx.sampleRate * 0.25;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.4));
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.value = 2400;
+
+                const gain = this.ctx.createGain();
+                gain.gain.value = 0.3;
+                noise.connect(filter); filter.connect(gain); gain.connect(this.masterGain);
+                noise.start(now);
+            }
+
+            playBearTrapSnap() {
+                if (!this.initialized) return;
+                const now = this.ctx.currentTime;
+                // Metallic clang
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(920, now);
+                osc.frequency.exponentialRampToValueAtTime(140, now + 0.25);
+
+                gain.gain.setValueAtTime(0.7, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+                osc.connect(gain); gain.connect(this.masterGain);
+                osc.start(now); osc.stop(now + 0.3);
+            }
+
+            playGeneratorShutdown() {
+                if (!this.initialized) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(25, now + 1.8);
+
+                gain.gain.setValueAtTime(0.45, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 1.9);
+
+                osc.connect(gain); gain.connect(this.masterGain);
+                osc.start(now); osc.stop(now + 1.9);
+            }
+
+            playGeneratorRestart() {
+                if (!this.initialized) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(35, now);
+                osc.frequency.exponentialRampToValueAtTime(180, now + 1.2);
+
+                gain.gain.setValueAtTime(0.4, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
+
+                osc.connect(gain); gain.connect(this.masterGain);
+                osc.start(now); osc.stop(now + 1.4);
+            }
+
+            playDoorCreak(slam = false) {
+                if (!this.initialized) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'sawtooth';
+                if (slam) {
+                    osc.frequency.setValueAtTime(140, now);
+                    osc.frequency.exponentialRampToValueAtTime(28, now + 0.25);
+                    gain.gain.setValueAtTime(0.65, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                } else {
+                    osc.frequency.setValueAtTime(190, now);
+                    osc.frequency.linearRampToValueAtTime(340, now + 0.5);
+                    osc.frequency.linearRampToValueAtTime(130, now + 1.0);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+                }
+
+                osc.connect(gain); gain.connect(this.masterGain);
+                osc.start(now);
+                osc.stop(now + (slam ? 0.3 : 1.1));
+            }
+
+            playFlashlightClick() {
+                if (!this.initialized) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(1400, now);
+                osc.frequency.exponentialRampToValueAtTime(250, now + 0.035);
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.035);
+                osc.connect(gain); gain.connect(this.masterGain);
+                osc.start(now); osc.stop(now + 0.035);
+            }
+
+            playWhisperStinger() {
+                if (!this.initialized) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(680, now);
+                osc.frequency.exponentialRampToValueAtTime(210, now + 0.9);
+                gain.gain.setValueAtTime(0.01, now);
+                gain.gain.linearRampToValueAtTime(0.22, now + 0.2);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+                osc.connect(gain); gain.connect(this.masterGain);
+                osc.start(now); osc.stop(now + 0.95);
+            }
+
+            startRainAmbience() {
+                const bufferSize = this.ctx.sampleRate * 2;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+                noise.loop = true;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 420;
+
+                const gain = this.ctx.createGain();
+                gain.gain.value = 0.045;
+
+                noise.connect(filter); filter.connect(gain); gain.connect(this.masterGain);
+                noise.start();
+            }
+
+            startSubBassDrone() {
+                const osc1 = this.ctx.createOscillator();
+                const osc2 = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc1.type = 'sawtooth';
+                osc2.type = 'sine';
+                osc1.frequency.value = 48;
+                osc2.frequency.value = 48.7;
+                gain.gain.value = 0.035;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 190;
+
+                osc1.connect(filter); osc2.connect(filter);
+                filter.connect(gain); gain.connect(this.masterGain);
+                osc1.start(); osc2.start();
+            }
+
+            triggerThunder() {
+                if (!this.initialized) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(75, now);
+                osc.frequency.exponentialRampToValueAtTime(22, now + 1.6);
+                gain.gain.setValueAtTime(0.32, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 1.8);
+                osc.connect(gain); gain.connect(this.masterGain);
+                osc.start(now); osc.stop(now + 1.8);
+            }
+
+            playJumpscareSound() {
+                if (!this.initialized) return;
+                const now = this.ctx.currentTime;
+                const osc1 = this.ctx.createOscillator();
+                const gain1 = this.ctx.createGain();
+                osc1.type = 'sawtooth';
+                osc1.frequency.setValueAtTime(1550, now);
+                osc1.frequency.linearRampToValueAtTime(420, now + 0.85);
+                gain1.gain.setValueAtTime(0.65, now);
+                gain1.gain.exponentialRampToValueAtTime(0.01, now + 1.0);
+
+                const osc2 = this.ctx.createOscillator();
+                const gain2 = this.ctx.createGain();
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(140, now);
+                osc2.frequency.exponentialRampToValueAtTime(25, now + 0.95);
+                gain2.gain.setValueAtTime(0.85, now);
+                gain2.gain.exponentialRampToValueAtTime(0.01, now + 1.0);
+
+                osc1.connect(gain1); gain1.connect(this.masterGain);
+                osc2.connect(gain2); gain2.connect(this.masterGain);
+                osc1.start(now); osc1.stop(now + 1.0);
+                osc2.start(now); osc2.stop(now + 1.0);
+            }
+
+            playRescueSound() {
+                if (!this.initialized) return;
+                const now = this.ctx.currentTime;
+                [440, 554.37, 659.25].forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.value = freq;
+                    gain.gain.setValueAtTime(0, now + idx * 0.12);
+                    gain.gain.linearRampToValueAtTime(0.14, now + idx * 0.12 + 0.04);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.55);
+                    osc.connect(gain); gain.connect(this.masterGain);
+                    osc.start(now + idx * 0.12); osc.stop(now + idx * 0.12 + 0.55);
+                });
+            }
+
+            playChasePulse(intensity = 1.0) {
+                if (!this.initialized) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(92, now);
+                osc.frequency.exponentialRampToValueAtTime(34, now + 0.16);
+                gain.gain.setValueAtTime(Math.min(0.45, 0.22 * intensity), now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+                osc.connect(gain); gain.connect(this.masterGain);
+                osc.start(now); osc.stop(now + 0.17);
+            }
+
+            playDoorBurstOpen() {
+                if (!this.initialized) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(160, now);
+                osc.frequency.exponentialRampToValueAtTime(42, now + 0.45);
+                gain.gain.setValueAtTime(0.55, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+                osc.connect(gain); gain.connect(this.masterGain);
+                osc.start(now); osc.stop(now + 0.48);
+            }
+
+            playHeartbeatPulse() {
+                if (!this.initialized) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(62, now);
+                osc.frequency.exponentialRampToValueAtTime(28, now + 0.16);
+                gain.gain.setValueAtTime(0.32, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                osc.connect(gain); gain.connect(this.masterGain);
+                osc.start(now); osc.stop(now + 0.18);
+            }
+        }
+
+        const audio = new AudioEngine();
+
+        // ==========================================
+        // 2. HIGH-DETAIL PROCEDURAL TEXTURES (GRANNY 5 GRITTY LOOK)
+        // ==========================================
+        class TextureGenerator {
+            static createWoodTexture() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512; canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = '#362315';
+                ctx.fillRect(0, 0, 512, 512);
+
+                // Plank seams & nails
+                for (let y = 0; y < 512; y += 64) {
+                    ctx.fillStyle = (y / 64) % 2 === 0 ? 'rgba(0,0,0,0.12)' : 'rgba(255,220,180,0.03)';
+                    ctx.fillRect(0, y, 512, 64);
+
+                    ctx.strokeStyle = '#140c06';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+
+                    // Rusted nail heads
+                    ctx.fillStyle = '#0d0907';
+                    for (let x = 24; x < 512; x += 128) {
+                        ctx.beginPath(); ctx.arc(x, y + 10, 2.5, 0, Math.PI * 2); ctx.fill();
+                        ctx.beginPath(); ctx.arc(x, y + 54, 2.5, 0, Math.PI * 2); ctx.fill();
+                    }
+                }
+
+                // Heavy wood grain & scratches
+                ctx.strokeStyle = 'rgba(12, 6, 2, 0.45)';
+                ctx.lineWidth = 1.2;
+                for (let i = 0; i < 650; i++) {
+                    const x = Math.random() * 512;
+                    const y = Math.random() * 512;
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x + Math.random() * 90 - 45, y + Math.random() * 25);
+                    ctx.stroke();
+                }
+
+                // Dried dark stain blotches
+                for (let i = 0; i < 8; i++) {
+                    ctx.fillStyle = 'rgba(35, 8, 8, 0.28)';
+                    ctx.beginPath();
+                    ctx.arc(Math.random() * 512, Math.random() * 512, 18 + Math.random() * 35, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                tex.repeat.set(6, 6);
+                return tex;
+            }
+
+            static createWallpaperTexture() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512; canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+
+                // Peeling Victorian Wallpaper over cracked plaster
+                ctx.fillStyle = '#2c2923';
+                ctx.fillRect(0, 0, 512, 512);
+
+                // Vertical faded stripes
+                ctx.fillStyle = 'rgba(18, 16, 12, 0.45)';
+                for (let x = 0; x < 512; x += 32) {
+                    ctx.fillRect(x, 0, 12, 512);
+                }
+
+                // Plaster cracks & water mold
+                ctx.strokeStyle = 'rgba(10, 8, 6, 0.7)';
+                ctx.lineWidth = 2;
+                for (let i = 0; i < 25; i++) {
+                    let cx = Math.random() * 512;
+                    let cy = Math.random() * 512;
+                    ctx.beginPath();
+                    ctx.moveTo(cx, cy);
+                    for (let s = 0; s < 6; s++) {
+                        cx += (Math.random() - 0.5) * 45;
+                        cy += Math.random() * 40;
+                        ctx.lineTo(cx, cy);
+                    }
+                    ctx.stroke();
+                }
+
+                // Grime near floor baseboard
+                const grad = ctx.createLinearGradient(0, 380, 0, 512);
+                grad.addColorStop(0, 'rgba(0,0,0,0)');
+                grad.addColorStop(1, 'rgba(8,6,5,0.75)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 380, 512, 132);
+
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                tex.repeat.set(3, 1);
+                return tex;
+            }
+
+            static createBrickTexture() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512; canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = '#262220';
+                ctx.fillRect(0, 0, 512, 512);
+
+                ctx.strokeStyle = '#110f0e';
+                ctx.lineWidth = 5;
+                const rowH = 32;
+                for (let y = 0; y < 512; y += rowH) {
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+                    const offset = (y / rowH) % 2 === 0 ? 0 : 32;
+                    for (let x = offset; x < 512; x += 64) {
+                        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + rowH); ctx.stroke();
+                    }
+                }
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                tex.repeat.set(3, 2);
+                return tex;
+            }
+        }
+
+        const textures = {
+            wood: TextureGenerator.createWoodTexture(),
+            wallpaper: TextureGenerator.createWallpaperTexture(),
+            brick: TextureGenerator.createBrickTexture()
+        };
+
+        // ==========================================
+        // 3. MANSION BUILDER (NOTES, GENERATOR, TRAPS, CLOSETS, LIGHTING)
+        // ==========================================
+        class MansionBuilder {
+            constructor(scene) {
+                this.scene = scene;
+                this.colliders = [];
+                this.interactiveDoors = [];
+                this.kidsObjects = [];
+                this.batteryPickups = [];
+                this.carBatteries = [];
+                this.notes = [];
+                this.bearTraps = [];
+                this.hidingClosets = [];
+                this.mansionLights = [];
+                this.generatorPos = new THREE.Vector3(21, 1.0, -21);
+
+                this.buildMansion();
+            }
+
+            buildMansion() {
+                // Warm-lit visibility floor & ceiling
+                const floor = new THREE.Mesh(
+                    new THREE.PlaneGeometry(60, 60),
+                    new THREE.MeshStandardMaterial({ map: textures.wood, roughness: 0.78, metalness: 0.08 })
+                );
+                floor.rotation.x = -Math.PI / 2;
+                floor.receiveShadow = true;
+                this.scene.add(floor);
+
+                const ceiling = new THREE.Mesh(
+                    new THREE.PlaneGeometry(60, 60),
+                    new THREE.MeshStandardMaterial({ map: textures.wood, color: 0x554433, roughness: 0.9 })
+                );
+                ceiling.position.y = 6.8;
+                ceiling.rotation.x = Math.PI / 2;
+                this.scene.add(ceiling);
+
+                // Exterior Perimeter Walls
+                this.createWall(0, 3.4, -28, 56, 6.8, 0.6);
+                this.createWall(0, 3.4, 28, 56, 6.8, 0.6);
+                this.createWall(-28, 3.4, 0, 0.6, 6.8, 56);
+                this.createWall(28, 3.4, 0, 0.6, 6.8, 56);
+
+                // Interior Room Partitions with Doors
+                this.createWallWithDoor(-10, 0, 10, 0);        // West Wing / Library
+                this.createWallWithDoor(10, 0, 10, 0);         // East Wing / Dining
+                this.createWallWithDoor(0, -10, 0, Math.PI / 2); // North Hallway / Cellar Wing
+                this.createWallWithDoor(-10, 14, 10, 0);       // Nursery Doorway
+                this.createWallWithDoor(10, 14, 10, 0);        // Master Suite Doorway
+
+                // Front Exit Gate / Double Doors
+                this.createFrontExitDoor(0, 0, 27.6);
+
+                // Furniture & Room Landmarks
+                this.buildLibraryProps(-18, 0, -2);
+                this.buildDiningProps(18, 0, 0);
+                this.buildNurseryProps(-18, 0, 18);
+                this.buildMasterBedroomProps(18, 0, 18);
+                this.buildGeneratorRoom(21, 0, -21);
+
+                // 3 Missing Kids
+                this.spawnKid('Lily', -21, 0.3, 21, 'kid-lily');
+                this.spawnKid('Toby', 15, 0.3, -22, 'kid-toby');
+                this.spawnKid('Maya', 22, 0.3, 20, 'kid-maya');
+
+                // Floor Lore & Clue Notes (5 readable notes scattered across the mansion)
+                this.spawnNote(
+                    0.5, 0.04, 18.5,
+                    'NOTE #01 — WARNING AT THE FOYER',
+                    'Keep Your Eyes on the Floorboards',
+                    'If you came looking for the three children, listen carefully:\n\n1. The Caretaker is blind in pitch darkness, but he hears sprinting footsteps and snapping metal from across the house.\n2. He sets rusted BEAR TRAPS in doorways. Look down before you step.\n3. You can hide inside tall wooden CLOSETS when you hear his heavy breathing.'
+                );
+                this.spawnNote(
+                    -14.5, 0.04, -3.5,
+                    'NOTE #02 — LIBRARY JOURNAL',
+                    'The Basement Generator',
+                    'The estate runs on an old diesel generator in the Northeast Cellar.\n\nEvery 5 minutes the circuit breakers trip and plunge the entire mansion into total darkness.\n\nWhen the power cuts out, find a heavy INDUSTRIAL CAR BATTERY and carry it to the cellar generator immediately!'
+                );
+                this.spawnNote(
+                    14.5, 0.04, 2.5,
+                    'NOTE #03 — SCRIBBLED IN CRAYON',
+                    'Where We Are Hiding',
+                    'Mr. Blackwood locked the front gate with three heavy chains.\n\nLily hid behind the wooden toy chest in the West Nursery.\nMaya crawled behind the canopy bed in the Master Suite.\nToby ran toward the boiler room in the Northeast Cellar.\n\nPlease hurry before the lights go out...'
+                );
+                this.spawnNote(
+                    -16.5, 0.04, 17.5,
+                    'NOTE #04 — NURSERY FLOOR',
+                    'Do Not Trust The Shadows',
+                    'Sometimes you will see dark figures standing at the end of the corridor.\n\nShine your flashlight on them or keep moving—staring too long drains your sanity and draws The Caretaker straight to your location.'
+                );
+                this.spawnNote(
+                    16.5, 0.04, -16.5,
+                    'NOTE #05 — CELLAR LOGBOOK',
+                    'Spare Car Batteries',
+                    'I left spare 12V Car Batteries in the Dining Hall, the West Library, and near the Foyer stairs.\n\nRemember: you can only carry ONE heavy Car Battery at a time. Drop it into the Generator whenever the power fails!'
+                );
+
+                // Heavy Car Batteries for Refueling the Generator
+                this.spawnCarBattery(18, 1.35, 0);     // On Dining Table
+                this.spawnCarBattery(-18, 0.35, 3);     // In Library
+                this.spawnCarBattery(-6, 0.35, 19);     // Near Foyer Stairwell
+
+                // Small AAA Batteries for Flashlight
+                this.spawnBattery(-4, 0.25, -4);
+                this.spawnBattery(14, 0.25, 6);
+                this.spawnBattery(-15, 0.25, 13);
+                this.spawnBattery(8, 0.25, -18);
+
+                // Bear Traps (Granny 5 signature hazard!)
+                this.spawnBearTrap(-8.2, 0.05, 0.5);
+                this.spawnBearTrap(8.2, 0.05, -0.5);
+                this.spawnBearTrap(0.4, 0.05, -8.5);
+                this.spawnBearTrap(-12.5, 0.05, 14.5);
+                this.spawnBearTrap(13.5, 0.05, 15.0);
+
+                // Hideable Wooden Closets (Granny 5 hiding spots)
+                this.spawnCloset(-6.5, 0, 8.5, Math.PI);
+                this.spawnCloset(6.5, 0, -6.5, 0);
+                this.spawnCloset(-23.5, 0, 12.0, Math.PI / 2);
+                this.spawnCloset(23.5, 0, 12.0, -Math.PI / 2);
+
+                // Overhead Mansion Lights (Linked to the 5-minute Generator!)
+                this.addMansionLight(0, 5.2, 20, 0xffd6a5, 1.35, 22);
+                this.addMansionLight(0, 5.2, 0, 0xffd6a5, 1.35, 24);
+                this.addMansionLight(-18, 5.2, 0, 0xffcc99, 1.25, 22);
+                this.addMansionLight(18, 5.2, 0, 0xffcc99, 1.25, 22);
+                this.addMansionLight(-18, 5.2, 19, 0xffd6a5, 1.25, 22);
+                this.addMansionLight(18, 5.2, 19, 0xffd6a5, 1.25, 22);
+                this.addMansionLight(18, 5.2, -19, 0xffaa77, 1.25, 22);
+            }
+
+            createWall(x, y, z, width, height, depth) {
+                const wall = new THREE.Mesh(
+                    new THREE.BoxGeometry(width, height, depth),
+                    new THREE.MeshStandardMaterial({ map: textures.wallpaper, roughness: 0.88 })
+                );
+                wall.position.set(x, y, z);
+                wall.castShadow = true;
+                wall.receiveShadow = true;
+                this.scene.add(wall);
+                this.colliders.push(new THREE.Box3().setFromObject(wall));
+                return wall;
+            }
+
+            createWallWithDoor(x, z, length, angle) {
+                const group = new THREE.Group();
+                group.position.set(x, 0, z);
+                group.rotation.y = angle;
+
+                const mat = new THREE.MeshStandardMaterial({ map: textures.wallpaper, roughness: 0.88 });
+
+                const wall1 = new THREE.Mesh(new THREE.BoxGeometry(4.2, 6.8, 0.45), mat);
+                wall1.position.set(-3.6, 3.4, 0);
+                group.add(wall1);
+
+                const wall2 = new THREE.Mesh(new THREE.BoxGeometry(4.2, 6.8, 0.45), mat);
+                wall2.position.set(3.6, 3.4, 0);
+                group.add(wall2);
+
+                const top = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.8, 0.45), mat);
+                top.position.set(0, 5.9, 0);
+                group.add(top);
+
+                // Door Frame Trim
+                const frameMat = new THREE.MeshStandardMaterial({ color: 0x1a110b, roughness: 0.7 });
+                const leftPost = new THREE.Mesh(new THREE.BoxGeometry(0.18, 5.0, 0.55), frameMat);
+                leftPost.position.set(-1.5, 2.5, 0);
+                const rightPost = new THREE.Mesh(new THREE.BoxGeometry(0.18, 5.0, 0.55), frameMat);
+                rightPost.position.set(1.5, 2.5, 0);
+                group.add(leftPost, rightPost);
+
+                // Interactive Door Pivot
+                const doorPivot = new THREE.Group();
+                doorPivot.position.set(-1.45, 0, 0);
+
+                const doorMesh = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.9, 4.9, 0.16),
+                    new THREE.MeshStandardMaterial({ map: textures.wood, color: 0x8b6b4e, roughness: 0.72 })
+                );
+                doorMesh.position.set(1.45, 2.45, 0);
+                doorPivot.add(doorMesh);
+
+                // Brass Doorknob
+                const knob = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.09, 8, 8),
+                    new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.25 })
+                );
+                knob.position.set(2.6, 2.2, 0.12);
+                doorPivot.add(knob);
+
+                group.add(doorPivot);
+                this.scene.add(group);
+                this.scene.updateMatrixWorld(true);
+
+                this.colliders.push(new THREE.Box3().setFromObject(wall1));
+                this.colliders.push(new THREE.Box3().setFromObject(wall2));
+
+                this.interactiveDoors.push({
+                    pivot: doorPivot,
+                    isOpen: false,
+                    position: new THREE.Vector3(x, 1.2, z)
+                });
+            }
+
+            createFrontExitDoor(x, y, z) {
+                // Hinged double-door pivots so they visibly swing open during the escape animation
+                const exitGroup = new THREE.Group();
+                exitGroup.position.set(x, y, z);
+
+                const doorMat = new THREE.MeshStandardMaterial({ color: 0x3b150c, roughness: 0.65 });
+
+                const leftPivot = new THREE.Group();
+                leftPivot.position.set(-2.1, 0, 0);
+                const leftLeaf = new THREE.Mesh(new THREE.BoxGeometry(2.1, 5.6, 0.35), doorMat);
+                leftLeaf.position.set(1.05, 2.8, 0);
+                leftPivot.add(leftLeaf);
+
+                const rightPivot = new THREE.Group();
+                rightPivot.position.set(2.1, 0, 0);
+                const rightLeaf = new THREE.Mesh(new THREE.BoxGeometry(2.1, 5.6, 0.35), doorMat);
+                rightLeaf.position.set(-1.05, 2.8, 0);
+                rightPivot.add(rightLeaf);
+
+                exitGroup.add(leftPivot, rightPivot);
+                this.scene.add(exitGroup);
+
+                // Red EXIT sign above front doors
+                const exitSign = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.4, 0.45, 0.15),
+                    new THREE.MeshBasicMaterial({ color: 0xaa1111 })
+                );
+                exitSign.position.set(x, y + 5.9, z - 0.2);
+                this.scene.add(exitSign);
+
+                const exitLight = new THREE.PointLight(0xff2222, 0.8, 7);
+                exitLight.position.set(x, y + 5.6, z - 0.5);
+                this.scene.add(exitLight);
+
+                // Dawn light pouring through the open front doors during escape
+                const escapeDawnLight = new THREE.PointLight(0xffcf87, 0, 24);
+                escapeDawnLight.position.set(x, y + 3.2, z + 3.5);
+                this.scene.add(escapeDawnLight);
+
+                this.exitDoorMesh = exitGroup;
+                this.exitLeftPivot = leftPivot;
+                this.exitRightPivot = rightPivot;
+                this.escapeDawnLight = escapeDawnLight;
+                this.exitDoorPos = new THREE.Vector3(x, y + 1.5, z - 1.2);
+            }
+
+            buildLibraryProps(x, y, z) {
+                for (let i = -2; i <= 2; i += 2) {
+                    const shelf = new THREE.Mesh(
+                        new THREE.BoxGeometry(1.2, 5.4, 4.2),
+                        new THREE.MeshStandardMaterial({ color: 0x291a11, roughness: 0.8 })
+                    );
+                    shelf.position.set(x + i * 2.2, y + 2.7, z - 7.5);
+                    this.scene.add(shelf);
+                    this.colliders.push(new THREE.Box3().setFromObject(shelf));
+                }
+            }
+
+            buildDiningProps(x, y, z) {
+                const table = new THREE.Mesh(
+                    new THREE.BoxGeometry(3.8, 1.15, 7.8),
+                    new THREE.MeshStandardMaterial({ map: textures.wood, color: 0x7c583c })
+                );
+                table.position.set(x, y + 0.575, z);
+                this.scene.add(table);
+                this.colliders.push(new THREE.Box3().setFromObject(table));
+            }
+
+            buildNurseryProps(x, y, z) {
+                const chest = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.8, 1.3, 1.6),
+                    new THREE.MeshStandardMaterial({ color: 0x4f3522 })
+                );
+                chest.position.set(x - 1.5, y + 0.65, z + 1.2);
+                this.scene.add(chest);
+                this.colliders.push(new THREE.Box3().setFromObject(chest));
+            }
+
+            buildMasterBedroomProps(x, y, z) {
+                const bed = new THREE.Mesh(
+                    new THREE.BoxGeometry(4.2, 1.4, 5.2),
+                    new THREE.MeshStandardMaterial({ color: 0x2b1d20 })
+                );
+                bed.position.set(x, y + 0.7, z);
+                this.scene.add(bed);
+                this.colliders.push(new THREE.Box3().setFromObject(bed));
+            }
+
+            buildGeneratorRoom(x, y, z) {
+                // Industrial Diesel Generator Mesh
+                const genGroup = new THREE.Group();
+                genGroup.position.set(x, y, z);
+
+                const chassis = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.6, 1.8, 1.6),
+                    new THREE.MeshStandardMaterial({ color: 0x2d3a3a, metalness: 0.65, roughness: 0.45 })
+                );
+                chassis.position.y = 0.9;
+                genGroup.add(chassis);
+
+                const engineBlock = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.55, 0.55, 1.4, 12),
+                    new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.8, roughness: 0.3 })
+                );
+                engineBlock.rotation.z = Math.PI / 2;
+                engineBlock.position.set(0, 1.5, 0);
+                genGroup.add(engineBlock);
+
+                // Status Beacon Light on Top of Generator
+                this.genBeaconMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+                const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), this.genBeaconMat);
+                beacon.position.set(0, 2.05, 0);
+                genGroup.add(beacon);
+
+                this.genBeaconLight = new THREE.PointLight(0x10b981, 1.4, 9);
+                this.genBeaconLight.position.set(0, 2.2, 0);
+                genGroup.add(this.genBeaconLight);
+
+                this.scene.add(genGroup);
+                this.colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(x, 0.9, z), new THREE.Vector3(2.6, 1.8, 1.6)));
+            }
+
+            spawnNote(x, y, z, header, title, body) {
+                const group = new THREE.Group();
+                group.position.set(x, y, z);
+                group.rotation.y = (Math.random() - 0.5) * 1.2;
+
+                // Crisp Parchment Sheet lying on the floorboards
+                const sheet = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.42, 0.015, 0.55),
+                    new THREE.MeshStandardMaterial({ color: 0xdccaa8, roughness: 0.85 })
+                );
+                group.add(sheet);
+
+                // Subtle warm glint so player spots notes on the floor easily
+                const glint = new THREE.PointLight(0xffdd99, 0.45, 2.4);
+                glint.position.y = 0.35;
+                group.add(glint);
+
+                this.scene.add(group);
+                this.notes.push({
+                    mesh: group,
+                    position: new THREE.Vector3(x, y, z),
+                    header,
+                    title,
+                    body,
+                    read: false
+                });
+            }
+
+            spawnCarBattery(x, y, z) {
+                const group = new THREE.Group();
+                group.position.set(x, y, z);
+
+                const body = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.55, 0.42, 0.36),
+                    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.4 })
+                );
+                group.add(body);
+
+                // Red & Blue Terminals
+                const posTerm = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.04, 0.04, 0.1, 8),
+                    new THREE.MeshStandardMaterial({ color: 0xdc2626 })
+                );
+                posTerm.position.set(-0.16, 0.24, 0);
+                const negTerm = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.04, 0.04, 0.1, 8),
+                    new THREE.MeshStandardMaterial({ color: 0x2563eb })
+                );
+                negTerm.position.set(0.16, 0.24, 0);
+                group.add(posTerm, negTerm);
+
+                const glow = new THREE.PointLight(0x38bdf8, 0.6, 2.8);
+                glow.position.y = 0.4;
+                group.add(glow);
+
+                this.scene.add(group);
+                this.carBatteries.push({
+                    mesh: group,
+                    position: new THREE.Vector3(x, y, z),
+                    collected: false
+                });
+            }
+
+            spawnBearTrap(x, y, z) {
+                const group = new THREE.Group();
+                group.position.set(x, y, z);
+
+                const ring = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.36, 0.045, 8, 16),
+                    new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.85, roughness: 0.35 })
+                );
+                ring.rotation.x = Math.PI / 2;
+                group.add(ring);
+
+                const plate = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.14, 0.14, 0.03, 10),
+                    new THREE.MeshStandardMaterial({ color: 0x7f1d1d, metalness: 0.7 })
+                );
+                group.add(plate);
+
+                this.scene.add(group);
+                this.bearTraps.push({
+                    mesh: group,
+                    position: new THREE.Vector3(x, y, z),
+                    sprung: false,
+                    cooldownUntil: 0
+                });
+            }
+
+            spawnCloset(x, y, z, rotY) {
+                const group = new THREE.Group();
+                group.position.set(x, y, z);
+                group.rotation.y = rotY;
+
+                const cabinet = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.5, 3.2, 1.2),
+                    new THREE.MeshStandardMaterial({ map: textures.wood, color: 0x3a2314, roughness: 0.8 })
+                );
+                cabinet.position.y = 1.6;
+                group.add(cabinet);
+
+                this.scene.add(group);
+                this.scene.updateMatrixWorld(true);
+                this.colliders.push(new THREE.Box3().setFromObject(cabinet));
+
+                // Standing spot just in front of closet door
+                const exitOffset = new THREE.Vector3(0, 0, 1.2).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+                this.hidingClosets.push({
+                    mesh: group,
+                    position: new THREE.Vector3(x, 1.2, z),
+                    insidePos: new THREE.Vector3(x, 1.5, z),
+                    exitPos: new THREE.Vector3(x + exitOffset.x, 1.65, z + exitOffset.z)
+                });
+            }
+
+            spawnKid(name, x, y, z, hudId) {
+                const group = new THREE.Group();
+                group.position.set(x, y, z);
+
+                const body = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.28, 0.36, 0.8, 10),
+                    new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.75 })
+                );
+                body.position.y = 0.45;
+                group.add(body);
+
+                const head = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.25, 10, 10),
+                    new THREE.MeshStandardMaterial({ color: 0xdcb898 })
+                );
+                head.position.y = 1.0;
+                group.add(head);
+
+                const light = new THREE.PointLight(0xffbb55, 1.1, 4.5);
+                light.position.y = 0.8;
+                group.add(light);
+
+                this.scene.add(group);
+                this.kidsObjects.push({
+                    name,
+                    mesh: group,
+                    position: new THREE.Vector3(x, y, z),
+                    hudId,
+                    rescued: false
+                });
+            }
+
+            spawnBattery(x, y, z) {
+                const group = new THREE.Group();
+                group.position.set(x, y, z);
+
+                const bat = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.08, 0.08, 0.26, 8),
+                    new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.2 })
+                );
+                group.add(bat);
+
+                const light = new THREE.PointLight(0xfacc15, 0.65, 2.5);
+                group.add(light);
+
+                this.scene.add(group);
+                this.batteryPickups.push({ mesh: group, position: new THREE.Vector3(x, y, z), collected: false });
+            }
+
+            addMansionLight(x, y, z, color, intensity, distance) {
+                const light = new THREE.PointLight(color, intensity, distance);
+                light.position.set(x, y, z);
+                this.scene.add(light);
+                this.mansionLights.push({ light, baseIntensity: intensity });
+            }
+        }
+
+        // ==========================================
+        // 4. THE CARETAKER AI (GRANNY 5 STYLE STALKER)
+        // ==========================================
+        class MonsterAI {
+            constructor(scene) {
+                this.scene = scene;
+                this.mesh = this.createMonsterMesh();
+                this.mesh.position.set(-16, 0, -16);
+                this.scene.add(this.mesh);
+
+                this.state = 'PATROL'; // PATROL, INVESTIGATE, CHASE
+                this.patrolSpeed = 3.1;
+                this.chaseSpeed = 6.2;
+                this.targetPos = new THREE.Vector3(0, 0, 0);
+                this.investigateTimer = 0;
+
+                this.waypoints = [
+                    new THREE.Vector3(-16, 0, -16),
+                    new THREE.Vector3(16, 0, -16),
+                    new THREE.Vector3(16, 0, 16),
+                    new THREE.Vector3(-16, 0, 16),
+                    new THREE.Vector3(0, 0, 0),
+                    new THREE.Vector3(0, 0, 18)
+                ];
+                this.currentWaypointIdx = 0;
+            }
+
+            createMonsterMesh() {
+                const group = new THREE.Group();
+
+                // Tattered Dark Coat / Gown
+                const coatMat = new THREE.MeshStandardMaterial({ color: 0x0b0909, roughness: 0.95 });
+                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.48, 2.35, 10), coatMat);
+                body.position.y = 1.18;
+                group.add(body);
+
+                // Long Clawed Arms
+                const armGeo = new THREE.CylinderGeometry(0.06, 0.04, 1.5, 6);
+                const leftArm = new THREE.Mesh(armGeo, coatMat);
+                leftArm.position.set(-0.42, 1.35, 0.25);
+                leftArm.rotation.x = -0.5;
+                leftArm.rotation.z = 0.15;
+                const rightArm = new THREE.Mesh(armGeo, coatMat);
+                rightArm.position.set(0.42, 1.35, 0.25);
+                rightArm.rotation.x = -0.5;
+                rightArm.rotation.z = -0.15;
+                group.add(leftArm, rightArm);
+
+                // Pale Gaunt Head
+                const head = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.27, 12, 12),
+                    new THREE.MeshStandardMaterial({ color: 0x6b6058, roughness: 0.85 })
+                );
+                head.scale.set(0.88, 1.18, 0.95);
+                head.position.y = 2.55;
+                group.add(head);
+
+                // Glowing Pinpoint Red Eyes
+                const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff1111 });
+                const eye1 = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), eyeMat);
+                eye1.position.set(-0.09, 2.58, 0.23);
+                const eye2 = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), eyeMat);
+                eye2.position.set(0.09, 2.58, 0.23);
+                group.add(eye1, eye2);
+
+                const eyeLight = new THREE.PointLight(0xff1111, 1.4, 5.5);
+                eyeLight.position.set(0, 2.55, 0.35);
+                group.add(eyeLight);
+
+                return group;
+            }
+
+            alertToLocation(pos) {
+                this.state = 'INVESTIGATE';
+                this.targetPos.copy(pos);
+                this.investigateTimer = 7.0;
+            }
+
+            update(delta, playerPos, playerFlashlightOn, isPlayerCrouching, isPlayerHiding, isPowerOut) {
+                const distToPlayer = this.mesh.position.distanceTo(playerPos);
+
+                // If player is safely inside a Closet and monster wasn't staring right at them entering
+                if (isPlayerHiding && distToPlayer > 3.2) {
+                    if (this.state === 'CHASE') {
+                        this.state = 'PATROL';
+                    }
+                } else {
+                    let detected = false;
+                    const sightRange = isPowerOut ? 15.5 : 12.5;
+
+                    if (distToPlayer < sightRange) {
+                        if (playerFlashlightOn && distToPlayer < sightRange) detected = true;
+                        if (!isPlayerCrouching && distToPlayer < 8.5) detected = true;
+                        if (distToPlayer < 4.0) detected = true;
+                    }
+
+                    if (detected) {
+                        this.state = 'CHASE';
+                        this.targetPos.copy(playerPos);
+                    } else if (this.state === 'CHASE' && distToPlayer > 19) {
+                        this.state = 'PATROL';
+                    }
+                }
+
+                let curSpeed = this.patrolSpeed;
+                if (this.state === 'CHASE') {
+                    curSpeed = isPowerOut ? this.chaseSpeed * 1.12 : this.chaseSpeed;
+                } else if (this.state === 'INVESTIGATE') {
+                    curSpeed = this.chaseSpeed * 0.85;
+                    this.investigateTimer -= delta;
+                    if (this.investigateTimer <= 0 || this.mesh.position.distanceTo(this.targetPos) < 1.5) {
+                        this.state = 'PATROL';
+                    }
+                }
+
+                if (this.state === 'PATROL') {
+                    const wp = this.waypoints[this.currentWaypointIdx];
+                    this.targetPos.copy(wp);
+                    if (this.mesh.position.distanceTo(wp) < 1.5) {
+                        this.currentWaypointIdx = (this.currentWaypointIdx + 1) % this.waypoints.length;
+                    }
+                }
+
+                const dir = new THREE.Vector3().subVectors(this.targetPos, this.mesh.position);
+                dir.y = 0;
+                if (dir.lengthSq() > 0.05) {
+                    dir.normalize();
+                    this.mesh.position.addScaledVector(dir, curSpeed * delta);
+                    this.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+                }
+
+                // Unsettling head twitch & limb sway
+                const t = Date.now() * 0.012;
+                this.mesh.children[3].rotation.z = Math.sin(t) * 0.14;
+                this.mesh.position.y = Math.abs(Math.sin(t * 0.7)) * 0.08;
+
+                return distToPlayer;
+            }
+        }
+
+        // ==========================================
+        // 5. FAST & RESPONSIVE PLAYER CONTROLLER
+        // ==========================================
+        class PlayerController {
+            constructor(camera, scene, colliders) {
+                this.camera = camera;
+                this.scene = scene;
+                this.colliders = colliders;
+
+                this.position = new THREE.Vector3(0, 1.65, 22);
+                this.pitch = 0;
+                this.yaw = 0;
+
+                this.isLocked = false;
+                this.moveForward = false;
+                this.moveBackward = false;
+                this.moveLeft = false;
+                this.moveRight = false;
+                this.isSprinting = false;
+                this.isCrouching = false;
+
+                // Trapped & Hiding States
+                this.isTrapped = false;
+                this.trapProgress = 0;
+                this.isHiding = false;
+                this.activeCloset = null;
+                this.carryingCarBattery = false;
+
+                // Brighter, wider flashlight + subtle ambient fill so you can actually see!
+                this.flashlightOn = true;
+                this.battery = 100.0;
+                this.stamina = 100.0;
+                this.sensitivity = 0.0022;
+
+                this.flashlight = new THREE.SpotLight(0xfff8e7, 4.2, 34, Math.PI / 4.2, 0.35, 0.85);
+                this.flashlight.position.set(0, 0, 0);
+                this.flashlightTarget = new THREE.Object3D();
+                this.scene.add(this.flashlightTarget);
+                this.flashlight.target = this.flashlightTarget;
+                this.camera.add(this.flashlight);
+
+                // Subtle personal eye adaptation light so walls/floors near you aren't pitch black
+                this.eyeAdaptationLight = new THREE.PointLight(0x8899aa, 0.42, 9);
+                this.camera.add(this.eyeAdaptationLight);
+
+                this.headBobTimer = 0;
+                this.setupControls();
+            }
+
+            setupControls() {
+                document.addEventListener('mousemove', (e) => {
+                    if (!this.isLocked) return;
+                    this.yaw -= e.movementX * this.sensitivity;
+                    this.pitch -= e.movementY * this.sensitivity;
+                    this.pitch = Math.max(-Math.PI / 2.15, Math.min(Math.PI / 2.15, this.pitch));
+                });
+
+                document.addEventListener('keydown', (e) => {
+                    if (this.isTrapped && e.code === 'Space') {
+                        this.trapProgress = Math.min(100, this.trapProgress + 16);
+                        document.getElementById('trap-progress-bar').style.width = `${this.trapProgress}%`;
+                        if (this.trapProgress >= 100) {
+                            this.isTrapped = false;
+                            this.trapProgress = 0;
+                            document.getElementById('trap-vignette').classList.add('hidden');
+                        }
+                        return;
+                    }
+
+                    switch (e.code) {
+                        case 'KeyW': case 'ArrowUp': this.moveForward = true; break;
+                        case 'KeyS': case 'ArrowDown': this.moveBackward = true; break;
+                        case 'KeyA': case 'ArrowLeft': this.moveLeft = true; break;
+                        case 'KeyD': case 'ArrowRight': this.moveRight = true; break;
+                        case 'ShiftLeft': case 'ShiftRight': this.isSprinting = true; break;
+                        case 'KeyC':
+                            if (!this.isHiding) this.isCrouching = !this.isCrouching;
+                            break;
+                        case 'KeyF':
+                            if (this.battery > 0) {
+                                this.flashlightOn = !this.flashlightOn;
+                                this.flashlight.visible = this.flashlightOn;
+                                audio.playFlashlightClick();
+                            }
+                            break;
+                    }
+                });
+
+                document.addEventListener('keyup', (e) => {
+                    switch (e.code) {
+                        case 'KeyW': case 'ArrowUp': this.moveForward = false; break;
+                        case 'KeyS': case 'ArrowDown': this.moveBackward = false; break;
+                        case 'KeyA': case 'ArrowLeft': this.moveLeft = false; break;
+                        case 'KeyD': case 'ArrowRight': this.moveRight = false; break;
+                        case 'ShiftLeft': case 'ShiftRight': this.isSprinting = false; break;
+                    }
+                });
+            }
+
+            update(delta) {
+                if (!this.isLocked) return;
+
+                this.camera.rotation.order = 'YXZ';
+                this.camera.rotation.y = this.yaw;
+                this.camera.rotation.x = this.pitch;
+
+                const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
+                this.flashlightTarget.position.copy(this.camera.position).add(dir);
+
+                // Flashlight battery consumption (slower drain so it feels fair and fun)
+                if (this.flashlightOn) {
+                    this.battery = Math.max(0, this.battery - delta * 0.75);
+                    if (this.battery <= 0) {
+                        this.flashlightOn = false;
+                        this.flashlight.visible = false;
+                    }
+                }
+
+                // Freeze movement if caught in a Bear Trap or hiding inside a Closet
+                if (this.isTrapped || this.isHiding) {
+                    this.camera.position.copy(this.position);
+                    return;
+                }
+
+                // Fast, responsive movement speeds (much faster than before!)
+                let speed = 5.4;
+                if (this.isCrouching) {
+                    speed = 2.8;
+                } else if (this.isSprinting && this.stamina > 3) {
+                    speed = 9.0;
+                    this.stamina = Math.max(0, this.stamina - delta * 18);
+                } else {
+                    this.stamina = Math.min(100, this.stamina + delta * 22);
+                }
+
+                // Slight weight penalty if carrying a heavy Car Battery
+                if (this.carryingCarBattery) speed *= 0.88;
+
+                const moveDir = new THREE.Vector3();
+                if (this.moveForward) moveDir.z -= 1;
+                if (this.moveBackward) moveDir.z += 1;
+                if (this.moveLeft) moveDir.x -= 1;
+                if (this.moveRight) moveDir.x += 1;
+
+                const isMoving = moveDir.lengthSq() > 0;
+                if (isMoving) {
+                    moveDir.normalize();
+                    moveDir.applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw);
+                }
+
+                // Smooth Axis-Separated Collision Sliding (so you never get stuck on walls!)
+                const stepX = moveDir.x * speed * delta;
+                const stepZ = moveDir.z * speed * delta;
+
+                const tryX = this.position.clone();
+                tryX.x += stepX;
+                if (!this.checkWallCollision(tryX)) this.position.x = tryX.x;
+
+                const tryZ = this.position.clone();
+                tryZ.z += stepZ;
+                if (!this.checkWallCollision(tryZ)) this.position.z = tryZ.z;
+
+                this.position.x = Math.max(-27.2, Math.min(27.2, this.position.x));
+                this.position.z = Math.max(-27.2, Math.min(27.2, this.position.z));
+
+                // Realistic Head Bobbing & Crouch Height
+                const baseHeight = this.isCrouching ? 0.95 : 1.65;
+                if (isMoving) {
+                    this.headBobTimer += delta * (this.isSprinting ? 14 : 9);
+                    const bobOffset = Math.sin(this.headBobTimer) * (this.isSprinting ? 0.065 : 0.035);
+                    this.position.y += ((baseHeight + bobOffset) - this.position.y) * 0.25;
+
+                    if (Math.sin(this.headBobTimer) < -0.92 && !this.stepPlayedThisCycle) {
+                        this.stepPlayedThisCycle = true;
+                        audio.playFootstep(this.isSprinting, this.isCrouching);
+                    } else if (Math.sin(this.headBobTimer) > 0) {
+                        this.stepPlayedThisCycle = false;
+                    }
+                } else {
+                    this.position.y += (baseHeight - this.position.y) * 0.2;
+                }
+
+                this.camera.position.copy(this.position);
+            }
+
+            checkWallCollision(pos) {
+                const pBox = new THREE.Box3().setFromCenterAndSize(
+                    new THREE.Vector3(pos.x, 1.0, pos.z),
+                    new THREE.Vector3(0.7, 1.8, 0.7)
+                );
+                for (let box of this.colliders) {
+                    if (box.intersectsBox(pBox)) return true;
+                }
+                return false;
+            }
+        }
+
+        // ==========================================
+        // 6. MAIN GAME ENGINE & HORROR DIRECTOR
+        // ==========================================
+        class GameEngine {
+            constructor() {
+                this.container = document.getElementById('canvas-container');
+
+                // Balanced fog & hemisphere lighting so you can clearly see rooms & details
+                this.scene = new THREE.Scene();
+                this.scene.fog = new THREE.FogExp2(0x09090b, 0.028);
+
+                const hemiLight = new THREE.HemisphereLight(0x556070, 0x221a14, 0.55);
+                this.scene.add(hemiLight);
+                this.hemiLight = hemiLight;
+
+                this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 120);
+                this.scene.add(this.camera);
+
+                this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                this.renderer.shadowMap.enabled = true;
+                this.container.appendChild(this.renderer.domElement);
+
+                // Telemetry
+                this.frameCount = 0;
+                this.lastTime = performance.now();
+                this.fps = 60;
+                this.frameTimeMs = 16.6;
+
+                // Gameplay State
+                this.kidsRescuedCount = 0;
+                this.notesReadCount = 0;
+                this.isReadingNote = false;
+
+                // 5-Minute Generator System (300 seconds)
+                this.generatorTimer = 300.0;
+                this.isPowerOut = false;
+
+                // Hallucination Shadow Figure for scares
+                this.shadowApparition = null;
+                this.apparitionTimer = 0;
+
+                // Chase Scene & Escape Cutscene State
+                this.isChaseActive = false;
+                this.chaseStepTimer = 0;
+                this.isEscapingCutscene = false;
+                this.escapeCutsceneTimer = 0;
+                this.escapeFollowers = [];
+
+                // Build Mansion, Player, Monster & 3D Co-op Lobby
+                this.mansion = new MansionBuilder(this.scene);
+                this.player = new PlayerController(this.camera, this.scene, this.mansion.colliders);
+                this.monster = new MonsterAI(this.scene);
+
+                this.inLobby3D = false;
+                this.lobbyGroup = null;
+                this.lobbyCandleLight = null;
+                this.lobbyAvatars = {};
+                this.remotePlayerMeshes = {};
+                this.build3DLobbyRoom();
+
+                this.setupEvents();
+                this.setupUIListeners();
+
+                this.isGameActive = false;
+                this.gameStartTime = 0;
+
+                // Position camera in Foyer for atmospheric live 3D title screen backdrop
+                this.camera.position.set(0, 2.2, 23);
+                this.camera.lookAt(0, 1.8, 0);
+
+                this.animate = this.animate.bind(this);
+                requestAnimationFrame(this.animate);
+            }
+
+            showSubtitle(text, duration = 4500) {
+                const box = document.getElementById('scare-subtitle');
+                document.getElementById('subtitle-text').innerText = text;
+                box.classList.remove('hidden');
+                clearTimeout(this.subTimeout);
+                this.subTimeout = setTimeout(() => box.classList.add('hidden'), duration);
+            }
+
+            build3DLobbyRoom() {
+                this.lobbyGroup = new THREE.Group();
+                this.lobbyGroup.position.set(150, 0, 150);
+
+                const floor = new THREE.Mesh(
+                    new THREE.PlaneGeometry(18, 18),
+                    new THREE.MeshStandardMaterial({ map: textures.wood, roughness: 0.85 })
+                );
+                floor.rotation.x = -Math.PI / 2;
+                this.lobbyGroup.add(floor);
+
+                const wallMat = new THREE.MeshStandardMaterial({ map: textures.brick, roughness: 0.9 });
+                const backWall = new THREE.Mesh(new THREE.BoxGeometry(18, 6, 0.5), wallMat);
+                backWall.position.set(0, 3, -8);
+                const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 6, 18), wallMat);
+                leftWall.position.set(-8, 3, 0);
+                const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 6, 18), wallMat);
+                rightWall.position.set(8, 3, 0);
+                this.lobbyGroup.add(backWall, leftWall, rightWall);
+
+                const table = new THREE.Mesh(
+                    new THREE.BoxGeometry(4.5, 0.9, 2.4),
+                    new THREE.MeshStandardMaterial({ map: textures.wood, roughness: 0.7 })
+                );
+                table.position.set(0, 0.45, -1.5);
+                this.lobbyGroup.add(table);
+
+                const paperMat = new THREE.MeshStandardMaterial({ color: 0xd6cfc2, roughness: 0.9 });
+                for (let i = -1; i <= 1; i++) {
+                    const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.75), paperMat);
+                    paper.rotation.x = -Math.PI / 2;
+                    paper.rotation.z = i * 0.25;
+                    paper.position.set(i * 0.9, 0.91, -1.4);
+                    this.lobbyGroup.add(paper);
+                }
+
+                this.lobbyCandleLight = new THREE.PointLight(0xff8833, 2.2, 16);
+                this.lobbyCandleLight.position.set(0, 1.7, -1.6);
+                this.lobbyGroup.add(this.lobbyCandleLight);
+
+                const moonFill = new THREE.PointLight(0x445577, 0.9, 18);
+                moonFill.position.set(0, 3.5, 4);
+                this.lobbyGroup.add(moonFill);
+
+                this.scene.add(this.lobbyGroup);
+            }
+
+            createInvestigatorAvatar(name, isHost = false) {
+                const group = new THREE.Group();
+                const coatColor = isHost ? 0x5c1919 : 0x22303c;
+                const torso = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.28, 0.36, 1.15, 10),
+                    new THREE.MeshStandardMaterial({ color: coatColor, roughness: 0.8 })
+                );
+                torso.position.y = 0.85;
+                group.add(torso);
+
+                const head = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.22, 12, 12),
+                    new THREE.MeshStandardMaterial({ color: 0xd8b496, roughness: 0.6 })
+                );
+                head.position.y = 1.62;
+                group.add(head);
+
+                const canvas = document.createElement('canvas');
+                canvas.width = 256; canvas.height = 64;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+                ctx.fillRect(16, 12, 224, 40);
+                ctx.strokeStyle = isHost ? '#eab308' : '#9ca3af';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(16, 12, 224, 40);
+                ctx.fillStyle = isHost ? '#facc15' : '#ffffff';
+                ctx.font = 'bold 22px monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText((isHost ? '★ ' : '') + (name || 'Investigator').slice(0, 14), 128, 39);
+
+                const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true }));
+                sprite.position.y = 2.12;
+                sprite.scale.set(1.6, 0.4, 1);
+                group.add(sprite);
+                return group;
+            }
+
+            enter3DLobby(code, isHost) {
+                audio.init();
+                this.inLobby3D = true;
+                this.isGameActive = false;
+
+                document.getElementById('main-menu').classList.add('hidden');
+                document.getElementById('lobby-overlay').classList.remove('hidden');
+                document.getElementById('lobby-room-code').innerText = code;
+
+                if (isHost) {
+                    document.getElementById('host-controls').classList.remove('hidden');
+                    document.getElementById('guest-waiting-msg').classList.add('hidden');
+                } else {
+                    document.getElementById('host-controls').classList.add('hidden');
+                    document.getElementById('guest-waiting-msg').classList.remove('hidden');
+                }
+
+                this.player.flashlight.visible = false;
+                this.camera.position.set(150, 2.3, 154.2);
+                this.camera.lookAt(150, 1.2, 148.2);
+            }
+
+            onLobbyUpdated(roomState, playersMap) {
+                const players = Object.values(playersMap || {});
+                document.getElementById('lobby-player-count').innerText = `${players.length}/4`;
+
+                const listEl = document.getElementById('lobby-players-list');
+                listEl.innerHTML = '';
+                players.forEach(p => {
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between bg-zinc-900/90 px-3 py-1.5 rounded border border-zinc-800';
+                    row.innerHTML = `
+                        <span class="text-zinc-200 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            ${p.name || 'Investigator'}
+                        </span>
+                        <span class="text-[10px] px-2 py-0.5 rounded ${p.isHost ? 'bg-amber-950 text-amber-400 border border-amber-700/40' : 'bg-zinc-800 text-zinc-400'}">
+                            ${p.isHost ? 'HOST' : 'READY'}
+                        </span>
+                    `;
+                    listEl.appendChild(row);
+                });
+
+                if (this.inLobby3D && this.lobbyGroup) {
+                    Object.values(this.lobbyAvatars).forEach(mesh => this.lobbyGroup.remove(mesh));
+                    this.lobbyAvatars = {};
+                    const slots = [
+                        { x: -1.6, z: -2.9, rot: 0.35 },
+                        { x: 1.6, z: -2.9, rot: -0.35 },
+                        { x: -2.7, z: -1.3, rot: 1.2 },
+                        { x: 2.7, z: -1.3, rot: -1.2 }
+                    ];
+                    players.slice(0, 4).forEach((p, idx) => {
+                        const avatar = this.createInvestigatorAvatar(p.name, p.isHost);
+                        const slot = slots[idx] || slots[0];
+                        avatar.position.set(slot.x, 0, slot.z);
+                        avatar.rotation.y = slot.rot;
+                        this.lobbyGroup.add(avatar);
+                        this.lobbyAvatars[p.uid] = avatar;
+                    });
+                }
+
+                if (this.isGameActive && window.GameApp) {
+                    const myUid = window.GameApp.getUserId();
+                    const activeUids = new Set();
+                    players.forEach(p => {
+                        if (p.uid === myUid) return;
+                        activeUids.add(p.uid);
+                        if (!this.remotePlayerMeshes[p.uid]) {
+                            const avatar = this.createInvestigatorAvatar(p.name, p.isHost);
+                            this.scene.add(avatar);
+                            this.remotePlayerMeshes[p.uid] = avatar;
+                        }
+                        const mesh = this.remotePlayerMeshes[p.uid];
+                        mesh.position.set(p.x || 0, (p.y || 1.65) - 1.65, p.z || 22);
+                        mesh.rotation.y = (p.yaw || 0) + Math.PI;
+                    });
+                    Object.keys(this.remotePlayerMeshes).forEach(uid => {
+                        if (!activeUids.has(uid)) {
+                            this.scene.remove(this.remotePlayerMeshes[uid]);
+                            delete this.remotePlayerMeshes[uid];
+                        }
+                    });
+                }
+            }
+
+            onRoomStateChanged(roomState) {
+                if (!roomState) return;
+                if (roomState.status === 'PLAYING' && this.inLobby3D) {
+                    this.beginActiveMatch();
+                }
+                if (Array.isArray(roomState.rescuedKids)) {
+                    roomState.rescuedKids.forEach(kidName => {
+                        const kid = this.mansion.kidsObjects.find(k => k.name === kidName);
+                        if (kid && !kid.rescued) this.markKidRescuedLocally(kid, false);
+                    });
+                }
+            }
+
+            beginActiveMatch() {
+                this.inLobby3D = false;
+                this.isGameActive = true;
+                this.gameStartTime = Date.now();
+
+                this.player.position.set(0, 1.65, 22);
+                this.camera.position.copy(this.player.position);
+                this.player.flashlightOn = true;
+                this.player.flashlight.visible = true;
+
+                document.getElementById('lobby-overlay').classList.add('hidden');
+                document.getElementById('main-menu').classList.add('hidden');
+                document.getElementById('game-hud').classList.remove('hidden');
+                document.getElementById('crosshair').classList.remove('hidden');
+
+                const code = window.GameApp && window.GameApp.mp ? window.GameApp.mp.roomId : 'CO-OP';
+                document.getElementById('multiplayer-status').innerText = `ROOM: ${code}`;
+                document.getElementById('multiplayer-status').className = 'text-emerald-400';
+
+                this.showSubtitle("Find all 3 missing children. Watch for notes on the floor and keep the cellar generator running.");
+                document.body.requestPointerLock();
+            }
+
+            setupEvents() {
+                window.addEventListener('resize', () => {
+                    this.camera.aspect = window.innerWidth / window.innerHeight;
+                    this.camera.updateProjectionMatrix();
+                    this.renderer.setSize(window.innerWidth, window.innerHeight);
+                });
+
+                document.addEventListener('pointerlockchange', () => {
+                    this.player.isLocked = (document.pointerLockElement === document.body);
+                    if (!this.player.isLocked && this.isGameActive && !this.isReadingNote) {
+                        document.getElementById('pause-menu').classList.remove('hidden');
+                    }
+                });
+
+                document.addEventListener('keydown', (e) => {
+                    if (this.isReadingNote && (e.code === 'KeyE' || e.code === 'Escape')) {
+                        this.closeNoteModal();
+                        return;
+                    }
+                    if (e.code === 'KeyE' && this.player.isLocked) {
+                        this.handleInteraction();
+                    }
+                });
+            }
+
+            setupUIListeners() {
+                document.getElementById('btn-solo').addEventListener('click', () => this.startGame(false));
+
+                document.getElementById('btn-multiplayer').addEventListener('click', () => {
+                    document.getElementById('multiplayer-panel').classList.toggle('hidden');
+                });
+
+                document.getElementById('btn-create-room').addEventListener('click', async () => {
+                    const btn = document.getElementById('btn-create-room');
+                    const errEl = document.getElementById('lobby-error-msg');
+                    errEl.classList.add('hidden');
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Creating Lobby...';
+                    try {
+                        const playerName = document.getElementById('player-name-input').value.trim() || 'Host';
+                        const code = await window.GameApp.mp.createRoom(playerName);
+                        this.enter3DLobby(code, true);
+                    } catch (err) {
+                        errEl.innerText = err.message || 'Failed to create room.';
+                        errEl.classList.remove('hidden');
+                    } finally {
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fa-solid fa-plus"></i> Host New 3D Lobby';
+                    }
+                });
+
+                document.getElementById('btn-join-room').addEventListener('click', async () => {
+                    const code = document.getElementById('room-code-input').value.trim().toUpperCase();
+                    const errEl = document.getElementById('lobby-error-msg');
+                    errEl.classList.add('hidden');
+                    if (!code) {
+                        errEl.innerText = 'Enter a 6-character room code first.';
+                        errEl.classList.remove('hidden');
+                        return;
+                    }
+                    try {
+                        const playerName = document.getElementById('player-name-input').value.trim() || 'Investigator';
+                        await window.GameApp.mp.joinRoom(code, playerName);
+                        this.enter3DLobby(code, window.GameApp.mp.isHost);
+                    } catch (err) {
+                        errEl.innerText = err.message || 'Could not join room.';
+                        errEl.classList.remove('hidden');
+                    }
+                });
+
+                document.getElementById('btn-copy-code').addEventListener('click', () => {
+                    const code = document.getElementById('lobby-room-code').innerText;
+                    const tempInput = document.createElement('input');
+                    tempInput.value = code;
+                    document.body.appendChild(tempInput);
+                    tempInput.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(tempInput);
+                    const copyText = document.getElementById('copy-btn-text');
+                    copyText.innerText = 'COPIED';
+                    setTimeout(() => { copyText.innerText = 'COPY'; }, 2000);
+                });
+
+                document.getElementById('btn-host-start').addEventListener('click', async () => {
+                    await window.GameApp.mp.hostStartMatch();
+                });
+
+                document.getElementById('btn-leave-lobby').addEventListener('click', async () => {
+                    await window.GameApp.mp.leaveRoom();
+                    this.inLobby3D = false;
+                    document.getElementById('lobby-overlay').classList.add('hidden');
+                    document.getElementById('main-menu').classList.remove('hidden');
+                });
+
+                document.getElementById('btn-close-note').addEventListener('click', () => this.closeNoteModal());
+                document.getElementById('btn-resume').addEventListener('click', () => {
+                    document.getElementById('pause-menu').classList.add('hidden');
+                    document.body.requestPointerLock();
+                });
+                document.getElementById('btn-quit').addEventListener('click', () => location.reload());
+                document.getElementById('btn-restart').addEventListener('click', () => location.reload());
+                document.getElementById('btn-victory-restart').addEventListener('click', () => location.reload());
+
+                document.getElementById('sensitivity-slider').addEventListener('input', (e) => {
+                    this.player.sensitivity = (e.target.value / 5) * 0.0022;
+                });
+                document.getElementById('volume-slider').addEventListener('input', (e) => {
+                    audio.setVolume(e.target.value);
+                });
+                document.getElementById('vhs-toggle').addEventListener('change', (e) => {
+                    const vhs = document.getElementById('vhs-effects');
+                    if (e.target.checked) vhs.classList.remove('hidden');
+                    else vhs.classList.add('hidden');
+                });
+            }
+
+            startGame(multiplayer = false, roomCode = '') {
+                audio.init();
+                this.inLobby3D = false;
+                this.isGameActive = true;
+                this.gameStartTime = Date.now();
+
+                this.player.position.set(0, 1.65, 22);
+                this.camera.position.copy(this.player.position);
+
+                document.getElementById('main-menu').classList.add('hidden');
+                document.getElementById('lobby-overlay').classList.add('hidden');
+                document.getElementById('game-hud').classList.remove('hidden');
+                document.getElementById('crosshair').classList.remove('hidden');
+
+                this.showSubtitle("There is a note on the foyer floor ahead. Press [E] to read it.");
+                document.body.requestPointerLock();
+            }
+
+            openNoteModal(note) {
+                this.isReadingNote = true;
+                if (!note.read) {
+                    note.read = true;
+                    this.notesReadCount++;
+                }
+                audio.playPaperRustle();
+                document.exitPointerLock();
+
+                document.getElementById('note-header').innerText = note.header;
+                document.getElementById('note-title').innerText = note.title;
+                document.getElementById('note-body').innerText = note.body;
+                document.getElementById('note-modal').classList.remove('hidden');
+            }
+
+            closeNoteModal() {
+                this.isReadingNote = false;
+                document.getElementById('note-modal').classList.add('hidden');
+                document.body.requestPointerLock();
+            }
+
+            markKidRescuedLocally(kid, broadcast = true) {
+                if (kid.rescued) return;
+                kid.rescued = true;
+                this.kidsRescuedCount++;
+                this.scene.remove(kid.mesh);
+                audio.playRescueSound();
+
+                document.getElementById('kids-count').innerText = this.kidsRescuedCount;
+                const el = document.getElementById(kid.hudId);
+                if (el) {
+                    el.className = 'flex items-center justify-between text-emerald-400 font-bold';
+                    el.querySelector('.status-tag').innerText = 'SAFE';
+                    el.querySelector('.status-tag').className = 'status-tag text-[10px] bg-emerald-950 text-emerald-400 px-2 py-0.5 rounded border border-emerald-800';
+                }
+
+                this.showSubtitle(`${kid.name} has been escorted to safety! (${this.kidsRescuedCount}/3)`);
+
+                if (this.kidsRescuedCount >= 3) {
+                    document.getElementById('escape-objective').classList.remove('hidden');
+                    // Trigger the frantic final chase toward the front exit doors!
+                    this.isChaseActive = true;
+                    this.monster.state = 'CHASE';
+                    this.monster.targetPos.copy(this.player.position);
+                    this.showSubtitle("ALL 3 CHILDREN RESCUED! THE CARETAKER IS IN FULL CHASE — SPRINT TO THE FRONT DOORS!", 6000);
+                }
+
+                if (broadcast && window.GameApp && window.GameApp.mp) {
+                    window.GameApp.mp.syncKidRescued(kid.name);
+                }
+            }
+
+            handleInteraction() {
+                const pPos = this.player.position;
+
+                // 0. If currently hiding inside a closet, exit it
+                if (this.player.isHiding && this.player.activeCloset) {
+                    this.player.isHiding = false;
+                    this.player.position.copy(this.player.activeCloset.exitPos);
+                    this.player.activeCloset = null;
+                    document.getElementById('hiding-badge').classList.add('hidden');
+                    audio.playDoorCreak(false);
+                    return;
+                }
+
+                // 1. Check Notes on the Floor
+                for (let note of this.mansion.notes) {
+                    if (pPos.distanceTo(note.position) < 2.6) {
+                        this.openNoteModal(note);
+                        return;
+                    }
+                }
+
+                // 2. Check Cellar Generator Refuel with Heavy Car Battery
+                if (pPos.distanceTo(this.mansion.generatorPos) < 3.2) {
+                    if (this.player.carryingCarBattery) {
+                        this.player.carryingCarBattery = false;
+                        document.getElementById('held-item-label').innerText = 'None';
+                        document.getElementById('held-item-label').className = 'text-zinc-400';
+
+                        this.isPowerOut = false;
+                        this.generatorTimer = 300.0; // Reset full 5 minutes!
+                        this.mansion.genBeaconMat.color.setHex(0x10b981);
+                        this.mansion.genBeaconLight.color.setHex(0x10b981);
+                        audio.playGeneratorRestart();
+                        this.showSubtitle("GENERATOR RESTORED! Mansion power online for another 5 minutes.");
+                    } else if (this.isPowerOut) {
+                        this.showSubtitle("The generator is dead! Bring a 12V Car Battery from the Dining Hall, Library, or Foyer.");
+                    }
+                    return;
+                }
+
+                // 3. Check Heavy Car Batteries
+                for (let cb of this.mansion.carBatteries) {
+                    if (!cb.collected && pPos.distanceTo(cb.position) < 2.4) {
+                        if (this.player.carryingCarBattery) {
+                            this.showSubtitle("You are already carrying a heavy Car Battery!");
+                            return;
+                        }
+                        cb.collected = true;
+                        this.scene.remove(cb.mesh);
+                        this.player.carryingCarBattery = true;
+                        document.getElementById('held-item-label').innerText = '12V Car Battery';
+                        document.getElementById('held-item-label').className = 'text-sky-400 font-bold';
+                        this.showSubtitle("Picked up 12V Car Battery. Take it to the Northeast Cellar Generator!");
+                        return;
+                    }
+                }
+
+                // 4. Check Closets for Hiding
+                for (let closet of this.mansion.hidingClosets) {
+                    if (pPos.distanceTo(closet.position) < 2.3) {
+                        this.player.isHiding = true;
+                        this.player.activeCloset = closet;
+                        this.player.position.copy(closet.insidePos);
+                        document.getElementById('hiding-badge').classList.remove('hidden');
+                        audio.playDoorCreak(false);
+                        return;
+                    }
+                }
+
+                // 5. Check Doors
+                for (let door of this.mansion.interactiveDoors) {
+                    if (pPos.distanceTo(door.position) < 2.7) {
+                        door.isOpen = !door.isOpen;
+                        door.pivot.rotation.y = door.isOpen ? Math.PI / 2.2 : 0;
+                        audio.playDoorCreak(false);
+                        return;
+                    }
+                }
+
+                // 6. Check Kids Rescue
+                for (let kid of this.mansion.kidsObjects) {
+                    if (!kid.rescued && pPos.distanceTo(kid.position) < 2.5) {
+                        this.markKidRescuedLocally(kid, true);
+                        return;
+                    }
+                }
+
+                // 7. Check Flashlight AAA Batteries
+                for (let bat of this.mansion.batteryPickups) {
+                    if (!bat.collected && pPos.distanceTo(bat.position) < 2.3) {
+                        bat.collected = true;
+                        this.scene.remove(bat.mesh);
+                        this.player.battery = Math.min(100, this.player.battery + 45);
+                        audio.playFlashlightClick();
+                        this.showSubtitle("Flashlight recharged (+45%).");
+                        return;
+                    }
+                }
+
+                // 8. Check Front Exit Door
+                if (pPos.distanceTo(this.mansion.exitDoorPos) < 3.6) {
+                    if (this.kidsRescuedCount >= 3) {
+                        this.startEscapeCutscene();
+                    } else {
+                        this.showSubtitle(`Front gate chained shut. Rescue all 3 children first (${this.kidsRescuedCount}/3).`);
+                    }
+                }
+            }
+
+            updateRaycastPrompts() {
+                const pPos = this.player.position;
+                const prompt = document.getElementById('interaction-prompt');
+                const promptText = document.getElementById('prompt-text');
+
+                if (this.player.isHiding) {
+                    prompt.classList.remove('hidden');
+                    promptText.innerText = "Exit Closet";
+                    return;
+                }
+
+                let nearText = null;
+
+                for (let note of this.mansion.notes) {
+                    if (pPos.distanceTo(note.position) < 2.6) {
+                        nearText = `Read Note (${note.title})`;
+                        break;
+                    }
+                }
+
+                if (!nearText && pPos.distanceTo(this.mansion.generatorPos) < 3.2) {
+                    nearText = this.player.carryingCarBattery ? "Insert Car Battery into Generator" : "Cellar Generator (Needs 12V Car Battery)";
+                }
+
+                if (!nearText) {
+                    for (let cb of this.mansion.carBatteries) {
+                        if (!cb.collected && pPos.distanceTo(cb.position) < 2.4) {
+                            nearText = "Pick Up 12V Car Battery";
+                            break;
+                        }
+                    }
+                }
+
+                if (!nearText) {
+                    for (let kid of this.mansion.kidsObjects) {
+                        if (!kid.rescued && pPos.distanceTo(kid.position) < 2.5) {
+                            nearText = `Rescue ${kid.name}`;
+                            break;
+                        }
+                    }
+                }
+
+                if (!nearText) {
+                    for (let closet of this.mansion.hidingClosets) {
+                        if (pPos.distanceTo(closet.position) < 2.3) {
+                            nearText = "Hide Inside Closet";
+                            break;
+                        }
+                    }
+                }
+
+                if (!nearText) {
+                    for (let bat of this.mansion.batteryPickups) {
+                        if (!bat.collected && pPos.distanceTo(bat.position) < 2.3) {
+                            nearText = "Take Flashlight Battery (+45%)";
+                            break;
+                        }
+                    }
+                }
+
+                if (!nearText) {
+                    for (let door of this.mansion.interactiveDoors) {
+                        if (pPos.distanceTo(door.position) < 2.7) {
+                            nearText = door.isOpen ? "Close Door" : "Open Door";
+                            break;
+                        }
+                    }
+                }
+
+                if (!nearText && pPos.distanceTo(this.mansion.exitDoorPos) < 3.6) {
+                    nearText = this.kidsRescuedCount >= 3
+                        ? "OPEN FRONT DOORS & ESCAPE WITH ALL 3 KIDS!"
+                        : `Front Gate Locked (${this.kidsRescuedCount}/3 Kids Rescued)`;
+                }
+
+                if (nearText) {
+                    prompt.classList.remove('hidden');
+                    promptText.innerText = nearText;
+                } else {
+                    prompt.classList.add('hidden');
+                }
+            }
+
+            updateGeneratorSystem(delta) {
+                const timerEl = document.getElementById('gen-timer-text');
+                const subEl = document.getElementById('gen-warning-sub');
+                const iconEl = document.getElementById('gen-icon');
+
+                if (!this.isPowerOut) {
+                    this.generatorTimer = Math.max(0, this.generatorTimer - delta);
+                    const totalSec = Math.ceil(this.generatorTimer);
+                    const mins = Math.floor(totalSec / 60).toString().padStart(2, '0');
+                    const secs = (totalSec % 60).toString().padStart(2, '0');
+                    timerEl.innerText = `${mins}:${secs}`;
+
+                    if (totalSec <= 30) {
+                        timerEl.className = 'text-red-400 font-bold animate-pulse';
+                        subEl.innerText = 'WARNING: Power dropping soon!';
+                        subEl.className = 'text-[10px] text-red-400 mt-0.5';
+                    } else {
+                        timerEl.className = 'text-emerald-400 font-bold';
+                        subEl.innerText = 'Mansion lights operational';
+                        subEl.className = 'text-[10px] text-zinc-500 mt-0.5';
+                    }
+
+                    // Restore lights smoothly
+                    this.hemiLight.intensity = 0.55;
+                    this.scene.fog.density = 0.028;
+                    this.mansion.mansionLights.forEach(({ light, baseIntensity }) => {
+                        light.intensity = baseIntensity;
+                    });
+
+                    if (this.generatorTimer <= 0) {
+                        // 5-Minute Blackout Triggered!
+                        this.isPowerOut = true;
+                        audio.playGeneratorShutdown();
+                        this.mansion.genBeaconMat.color.setHex(0xef4444);
+                        this.mansion.genBeaconLight.color.setHex(0xef4444);
+                        this.showSubtitle("BLACKOUT! The cellar generator shut down — find a 12V Car Battery in the dark!", 6000);
+                    }
+                } else {
+                    timerEl.innerText = 'OFFLINE';
+                    timerEl.className = 'text-red-500 font-bold animate-pulse';
+                    subEl.innerText = 'Bring 12V Car Battery to NE Cellar!';
+                    subEl.className = 'text-[10px] text-red-400 mt-0.5';
+
+                    // Dim mansion lights & thicken fog during blackout
+                    this.hemiLight.intensity = 0.14;
+                    this.scene.fog.density = 0.048;
+                    this.mansion.mansionLights.forEach(({ light }) => {
+                        light.intensity = 0.08 + Math.random() * 0.08;
+                    });
+                }
+            }
+
+            updateHorrorEvents(delta, now) {
+                // Bear trap checks
+                const pPos = this.player.position;
+                if (!this.player.isTrapped && !this.player.isHiding) {
+                    for (let trap of this.mansion.bearTraps) {
+                        if (!trap.sprung && now > trap.cooldownUntil && pPos.distanceTo(trap.position) < 0.78) {
+                            trap.sprung = true;
+                            trap.cooldownUntil = now + 12000;
+                            this.player.isTrapped = true;
+                            this.player.trapProgress = 0;
+                            document.getElementById('trap-progress-bar').style.width = '0%';
+                            document.getElementById('trap-vignette').classList.remove('hidden');
+                            audio.playBearTrapSnap();
+                            this.monster.alertToLocation(trap.position);
+                            break;
+                        }
+                    }
+                }
+
+                // Hallucination shadow figure events
+                if (!this.shadowApparition && Math.random() < delta * 0.045) {
+                    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
+                    forward.y = 0;
+                    if (forward.lengthSq() > 0.001) {
+                        forward.normalize();
+                        const spawnPos = pPos.clone().addScaledVector(forward, 9.5);
+                        spawnPos.y = 0;
+
+                        const ghost = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.25, 0.42, 2.2, 8),
+                            new THREE.MeshBasicMaterial({ color: 0x050507, transparent: true, opacity: 0.78 })
+                        );
+                        ghost.position.copy(spawnPos);
+                        ghost.position.y = 1.1;
+                        this.scene.add(ghost);
+                        this.shadowApparition = ghost;
+                        this.apparitionTimer = 2.6;
+                        audio.playWhisperStinger();
+                    }
+                } else if (this.shadowApparition) {
+                    this.apparitionTimer -= delta;
+                    this.shadowApparition.lookAt(pPos.x, 1.1, pPos.z);
+                    if (this.apparitionTimer <= 0 || this.shadowApparition.position.distanceTo(pPos) < 3.2) {
+                        this.scene.remove(this.shadowApparition);
+                        this.shadowApparition = null;
+                    }
+                }
+            }
+
+            startEscapeCutscene() {
+                if (this.isEscapingCutscene) return;
+                this.isEscapingCutscene = true;
+                this.isGameActive = false;
+                this.isChaseActive = false;
+                this.escapeCutsceneTimer = 0;
+                this.player.isLocked = false;
+                document.exitPointerLock();
+
+                document.getElementById('game-hud').classList.add('hidden');
+                document.getElementById('crosshair').classList.add('hidden');
+                document.getElementById('interaction-prompt').classList.add('hidden');
+                document.getElementById('chase-banner').classList.add('hidden');
+                document.getElementById('sanity-vignette').style.opacity = '0';
+                document.getElementById('escape-cutscene-overlay').classList.remove('hidden');
+
+                // Swing open the heavy front doors with a thunderous burst
+                audio.playDoorBurstOpen();
+                if (this.mansion.escapeDawnLight) {
+                    this.mansion.escapeDawnLight.intensity = 5.5;
+                }
+
+                // Spawn all 3 rescued kids right behind the player so you see them sprinting out with you!
+                this.escapeFollowers.forEach(f => this.scene.remove(f.mesh));
+                this.escapeFollowers = [];
+
+                const kidConfigs = [
+                    { name: 'Lily', color: 0xf472b6, offsetX: -1.1, lagZ: 2.2 },
+                    { name: 'Toby', color: 0x38bdf8, offsetX: 1.1, lagZ: 2.5 },
+                    { name: 'Maya', color: 0xfbbf24, offsetX: 0.0, lagZ: 3.9 }
+                ];
+
+                kidConfigs.forEach((cfg) => {
+                    const group = new THREE.Group();
+                    const torso = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.24, 0.32, 0.78, 10),
+                        new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.7 })
+                    );
+                    torso.position.y = 0.45;
+                    const head = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.22, 10, 10),
+                        new THREE.MeshStandardMaterial({ color: 0xe2bea0 })
+                    );
+                    head.position.y = 0.98;
+                    group.add(torso, head);
+                    group.position.set(this.player.position.x + cfg.offsetX, 0, this.player.position.z - cfg.lagZ);
+                    this.scene.add(group);
+                    this.escapeFollowers.push({ mesh: group, offsetX: cfg.offsetX, lagZ: cfg.lagZ });
+                });
+
+                // Place The Caretaker close behind so you see him lunging in the doorway as you burst out
+                this.monster.state = 'CHASE';
+                this.monster.mesh.position.set(
+                    this.player.position.x + (Math.random() - 0.5) * 1.4,
+                    0,
+                    this.player.position.z - 6.8
+                );
+            }
+
+            updateEscapeCutscene(delta) {
+                this.escapeCutsceneTimer += delta;
+                const t = this.escapeCutsceneTimer;
+
+                // Smoothly swing both front doors wide open
+                if (this.mansion.exitLeftPivot && this.mansion.exitRightPivot) {
+                    const openAngle = Math.min(Math.PI * 0.58, t * 1.6);
+                    this.mansion.exitLeftPivot.rotation.y = -openAngle;
+                    this.mansion.exitRightPivot.rotation.y = openAngle;
+                }
+
+                // Sprint the player through the open doors onto the dawn steps
+                const sprintSpeed = 7.2;
+                this.player.position.z = Math.min(34.5, this.player.position.z + sprintSpeed * delta);
+                this.player.position.x *= 0.92;
+                this.player.position.y = 1.85 + Math.abs(Math.sin(t * 14)) * 0.06;
+
+                // Over-the-shoulder cinematic camera tracking player, all 3 kids behind, and Caretaker pursuing
+                const camDesired = new THREE.Vector3(
+                    Math.sin(t * 0.9) * 1.35,
+                    2.65 + Math.cos(t * 1.2) * 0.1,
+                    this.player.position.z - 4.6
+                );
+                this.camera.position.lerp(camDesired, 0.14);
+                this.camera.lookAt(
+                    this.player.position.x * 0.4,
+                    1.35,
+                    this.player.position.z + 2.2
+                );
+
+                // Animate all 3 kids running right behind you with lively stride bob
+                this.escapeFollowers.forEach((f, idx) => {
+                    const targetZ = this.player.position.z - f.lagZ;
+                    const targetX = this.player.position.x + f.offsetX + Math.sin(t * 8 + idx) * 0.12;
+                    f.mesh.position.x += (targetX - f.mesh.position.x) * 0.2;
+                    f.mesh.position.z += (targetZ - f.mesh.position.z) * 0.2;
+                    f.mesh.position.y = Math.abs(Math.sin(t * 15 + idx * 1.4)) * 0.14;
+                    f.mesh.rotation.y = 0;
+                });
+
+                // Animate The Caretaker chasing right behind the kids at the threshold
+                const monsterTargetZ = Math.min(26.2, this.player.position.z - 6.2);
+                this.monster.mesh.position.z += (monsterTargetZ - this.monster.mesh.position.z) * 0.12;
+                this.monster.mesh.position.x += (this.player.position.x - this.monster.mesh.position.x) * 0.08;
+                this.monster.mesh.position.y = Math.abs(Math.sin(t * 16)) * 0.12;
+                this.monster.mesh.rotation.y = 0;
+
+                if (t > 1.8 && t <= 3.6) {
+                    document.getElementById('cutscene-caption').innerText =
+                        "Lily, Toby, and Maya sprint out beside you as The Caretaker lunges at the threshold!";
+                }
+
+                if (t >= 3.8) {
+                    document.getElementById('escape-cutscene-overlay').classList.add('hidden');
+                    this.escapeFollowers.forEach(f => this.scene.remove(f.mesh));
+                    this.escapeFollowers = [];
+                    this.triggerVictory();
+                }
+            }
+
+            triggerJumpscare() {
+                this.isGameActive = false;
+                document.exitPointerLock();
+                audio.playJumpscareSound();
+
+                document.getElementById('trap-vignette').classList.add('hidden');
+                document.getElementById('jumpscare-overlay').classList.remove('hidden');
+                document.getElementById('game-hud').classList.add('hidden');
+            }
+
+            triggerVictory() {
+                this.isGameActive = false;
+                document.exitPointerLock();
+
+                const elapsedSec = Math.floor((Date.now() - this.gameStartTime) / 1000);
+                const mins = Math.floor(elapsedSec / 60).toString().padStart(2, '0');
+                const secs = (elapsedSec % 60).toString().padStart(2, '0');
+
+                document.getElementById('victory-time').innerText = `${mins}:${secs}`;
+                document.getElementById('victory-notes').innerText = `${this.notesReadCount} / ${this.mansion.notes.length}`;
+                document.getElementById('victory-overlay').classList.remove('hidden');
+                document.getElementById('game-hud').classList.add('hidden');
+            }
+
+            animate(now) {
+                requestAnimationFrame(this.animate);
+
+                const delta = (now - this.lastTime) / 1000;
+                this.frameTimeMs = (now - this.lastTime).toFixed(1);
+                this.lastTime = now;
+                this.frameCount++;
+
+                if (this.frameCount % 12 === 0) {
+                    this.fps = Math.round(1 / Math.max(delta, 0.001));
+                    document.getElementById('fps-val').innerText = this.fps;
+                    document.getElementById('frametime-val').innerText = `${this.frameTimeMs} ms`;
+                }
+
+                if (!this.isGameActive) {
+                    if (this.isEscapingCutscene) {
+                        this.updateEscapeCutscene(Math.min(delta, 0.1));
+                        this.renderer.render(this.scene, this.camera);
+                        return;
+                    }
+                    if (this.inLobby3D) {
+                        // Subtle flickering candle in the 3D co-op lobby
+                        if (this.lobbyCandleLight) {
+                            this.lobbyCandleLight.intensity = 2.1 + Math.sin(now * 0.015) * 0.25 + (Math.random() - 0.5) * 0.2;
+                        }
+                    } else {
+                        // Subtle atmospheric camera drift on the Main Title Screen
+                        const t = now * 0.00035;
+                        this.camera.position.x = Math.sin(t) * 1.4;
+                        this.camera.position.y = 2.1 + Math.cos(t * 1.3) * 0.1;
+                        this.camera.lookAt(0, 1.8, 0);
+                    }
+                    this.renderer.render(this.scene, this.camera);
+                    return;
+                }
+
+                const clampedDelta = Math.min(delta, 0.1);
+
+                // Update Player, Generator & Scare Director
+                this.player.update(clampedDelta);
+                this.updateGeneratorSystem(clampedDelta);
+                this.updateHorrorEvents(clampedDelta, now);
+
+                // Sync Co-op Player Transform
+                if (window.GameApp && window.GameApp.mp && window.GameApp.mp.isMultiplayer) {
+                    window.GameApp.mp.syncPlayerTransform(
+                        this.player.position,
+                        this.player.yaw,
+                        this.player.flashlightOn
+                    );
+                }
+
+                // Update Monster AI
+                const distToMonster = this.monster.update(
+                    clampedDelta,
+                    this.player.position,
+                    this.player.flashlightOn,
+                    this.player.isCrouching,
+                    this.player.isHiding,
+                    this.isPowerOut
+                );
+
+                // Proximity Heartbeat, Chase Sequence & Sanity Vignette
+                const sanityVignette = document.getElementById('sanity-vignette');
+                const pulseText = document.getElementById('pulse-text');
+                const chaseBanner = document.getElementById('chase-banner');
+                const chaseBannerText = document.getElementById('chase-banner-text');
+
+                const inActiveChase = !this.player.isHiding && (this.monster.state === 'CHASE' || distToMonster < 12.5);
+
+                if (inActiveChase) {
+                    const effectiveDist = Math.min(distToMonster, 12.0);
+                    const fearRatio = Math.max(0.35, 1 - (effectiveDist / 12.5));
+                    sanityVignette.style.opacity = (fearRatio * 0.94).toFixed(2);
+                    const bpm = Math.floor(115 + fearRatio * 75);
+                    pulseText.innerText = `${bpm} BPM — CHASE`;
+                    pulseText.className = 'text-xs font-mono-tech font-bold text-red-500 animate-pulse';
+
+                    chaseBanner.classList.remove('hidden');
+                    if (this.kidsRescuedCount >= 3) {
+                        chaseBannerText.innerText = 'ALL 3 KIDS SAFE — ESCAPE THROUGH THE FRONT DOORS!';
+                    } else {
+                        chaseBannerText.innerText = 'THE CARETAKER IS CHASING YOU — HIDE IN A CLOSET OR RUN!';
+                    }
+
+                    this.chaseStepTimer += clampedDelta;
+                    const chaseInterval = Math.max(0.24, 0.52 - fearRatio * 0.24);
+                    if (this.chaseStepTimer >= chaseInterval) {
+                        this.chaseStepTimer = 0;
+                        audio.playChasePulse(fearRatio + 0.35);
+                        audio.playHeartbeatPulse();
+                    }
+
+                    if (!this.player.isHiding && distToMonster < 1.65) {
+                        this.triggerJumpscare();
+                        return;
+                    }
+                } else {
+                    chaseBanner.classList.add('hidden');
+                    sanityVignette.style.opacity = '0';
+                    pulseText.innerText = '74 BPM — Quiet';
+                    pulseText.className = 'text-xs font-mono-tech font-bold text-red-400';
+                    this.chaseStepTimer = 0;
+                }
+
+                // Occasional Lightning Flash
+                if (Math.random() < 0.0009) {
+                    this.scene.fog.color.setHex(0x2a3545);
+                    audio.triggerThunder();
+                    setTimeout(() => this.scene.fog.color.setHex(0x09090b), 130);
+                }
+
+                // Update HUD Gauges
+                document.getElementById('battery-pct').innerText = `${Math.round(this.player.battery)}%`;
+                document.getElementById('battery-bar').style.width = `${this.player.battery}%`;
+
+                document.getElementById('stamina-pct').innerText = `${Math.round(this.player.stamina)}%`;
+                document.getElementById('stamina-bar').style.width = `${this.player.stamina}%`;
+
+                this.updateRaycastPrompts();
+                this.renderer.render(this.scene, this.camera);
+            }
+        }
+
+        window.addEventListener('load', () => {
+            window.gameInstance = new GameEngine();
+        });
+    </script>
+</body>
+</html>
