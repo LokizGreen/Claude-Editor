@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Claude Editor v1.2</title>
+<title>Claude Editor v1.8</title>
 <style>
 :root{
   --bg:#0f0e0c;--panel:#171512;--panel2:#1f1c18;--line:#2e2a24;--line2:#3d372f;
@@ -455,7 +455,7 @@ input[type=color]{width:100%;height:30px;padding:2px;background:#0e0c0a;border:1
       <div><b>Claude Editor</b><span>Video studio</span></div>
     </div>
     <input class="project-input" id="projectName" value="Untitled Project" spellcheck="false" aria-label="Project name">
-    <span class="app-ver" title="Claude Editor version">v1.2</span>
+    <span class="app-ver" title="Claude Editor version">v1.8</span>
     <div class="top-actions">
       <button class="btn" id="importBtn" title="Import media (Ctrl+I)"><svg class="ic"><use href="#i-plus"/></svg><span class="lbl">Import</span></button>
       <button class="btn icon" id="newProject" title="New project"><svg class="ic"><use href="#i-file"/></svg></button>
@@ -475,7 +475,7 @@ input[type=color]{width:100%;height:30px;padding:2px;background:#0e0c0a;border:1
         <button class="tab" data-tab="effects" role="tab" aria-selected="false"><svg class="ic"><use href="#i-wand"/></svg>Effects</button>
         <button class="tab" data-tab="audio" role="tab" aria-selected="false"><svg class="ic"><use href="#i-music"/></svg>Audio</button>
         <button class="tab" data-tab="ai" role="tab" aria-selected="false"><svg class="ic"><use href="#i-sparkle"/></svg>Claude</button>
-        <button class="tab" data-tab="code" role="tab" aria-selected="false"><svg class="ic"><use href="#i-code"/></svg>Code</button>
+        <button class="tab" data-tab="transition" role="tab" aria-selected="false"><svg class="ic"><use href="#i-transition"/></svg>Transition</button>
       </nav>
 
       <div class="pane" id="pane-media">
@@ -535,8 +535,8 @@ input[type=color]{width:100%;height:30px;padding:2px;background:#0e0c0a;border:1
           <button class="tile" data-motion="push"><span class="pv" style="background:linear-gradient(135deg,#3a2a22,#120f0c)"><svg class="ic" style="width:22px;height:22px"><use href="#i-move"/></svg></span>Push in</button>
           <button class="tile" data-motion="none"><span class="pv" style="background:linear-gradient(135deg,#2a241e,#120f0c)"><svg class="ic" style="width:22px;height:22px"><use href="#i-reset"/></svg></span>No motion</button>
         </div>
-        <div class="pane-title"><span class="eyebrow">Transition in · selected clip</span></div>
-        <div class="tiles" id="transGrid"></div>
+        <div class="pane-title"><span class="eyebrow">Effect · selected photo or video</span></div>
+        <div class="tiles" id="fxGrid"></div>
         <div class="pane-title"><span class="eyebrow">Project finish</span></div>
         <div class="sec">
           <label class="field" style="margin:0 0 10px"><span class="fl"><span>Film grain</span><output data-proj-out="grain">0%</output></span><input type="range" min="0" max="1" step=".01" value="0" data-proj="grain"></label>
@@ -551,6 +551,8 @@ input[type=color]{width:100%;height:30px;padding:2px;background:#0e0c0a;border:1
           <button class="btn rec wide" id="recBtn"><svg class="ic"><use href="#i-mic"/></svg><span id="recLabel">Record voiceover</span></button>
           <p class="help" style="margin-top:8px">Recording plays the timeline so you can talk along. Use headphones to avoid echo. Press <kbd>V</kbd> to start or stop.</p>
         </div>
+        <div class="pane-title"><span class="eyebrow">Sound effect · selected clip</span></div>
+        <div class="tiles" id="afxGrid"></div>
         <div class="pane-title"><span class="eyebrow">Add audio</span></div>
         <div class="stack">
           <button class="btn wide" id="addBed"><svg class="ic"><use href="#i-music"/></svg>Blank audio bed (10 s)</button>
@@ -596,41 +598,17 @@ input[type=color]{width:100%;height:30px;padding:2px;background:#0e0c0a;border:1
         <p class="help">The endpoint receives a JSON body with <code>prompt</code>, <code>duration</code> and <code>aspect</code>. It should reply with <code>video_url</code>, or with <code>status_url</code> to poll. The finished clip is saved into your project and placed on V1 at the playhead.</p>
       </div>
 
-      <div class="pane" id="pane-code" hidden>
-        <div class="code-head">
-          <span class="eyebrow">Script</span>
-          <select class="select" id="snippetSel" aria-label="Insert a snippet"></select>
+            <div class="pane" id="pane-transition" hidden>
+        <div class="eyebrow">Transition in · selected clip</div>
+        <div class="tiles" id="transGrid" style="margin-top:8px"></div>
+        <div class="pane-title"><span class="eyebrow">Length</span><output id="transDurOut">0.6s</output></div>
+        <div class="sec">
+          <input type="range" id="transDur" min="0.1" max="3" step="0.1" value="0.6" style="width:100%" aria-label="Transition length">
+          <p class="help">How long the transition runs at the start of the clip.</p>
         </div>
-        <div class="editor">
-          <div class="gutter" id="gutter" aria-hidden="true"></div>
-          <div class="editor-body">
-            <pre class="hl" id="hl" aria-hidden="true"><code id="hlCode"></code></pre>
-            <textarea id="script" spellcheck="false" wrap="off" aria-label="Script"></textarea>
-          </div>
-        </div>
-        <div class="code-actions">
-          <button class="btn primary" id="runBtn" title="Run (Ctrl+Enter)"><svg class="ic"><use href="#i-play"/></svg>Run <kbd>Ctrl ⏎</kbd></button>
-          <span class="spacer"></span>
-          <button class="btn icon" id="resetScript" title="Reset"><svg class="ic"><use href="#i-reset"/></svg></button>
-          <button class="btn icon" id="openScript" title="Open .js file"><svg class="ic"><use href="#i-folder"/></svg></button>
-          <button class="btn icon" id="saveScript" title="Download .js file"><svg class="ic"><use href="#i-save"/></svg></button>
-        </div>
-        <div class="list-head" style="margin:0 0 6px"><span class="eyebrow">Console</span><button class="btn sm ghost" id="clearLog">Clear</button></div>
-        <div class="console" id="console" aria-live="polite"></div>
-        <details class="ref">
-          <summary>API reference</summary>
-          <ul>
-            <li><code>api.addText(text, opts)</code> · <code>addSolid(color)</code> · <code>addGradient(c1, c2)</code> · <code>addShape(kind)</code></li>
-            <li><code>api.addAsset(assetId, opts)</code> · <code>api.assets</code> · <code>api.clips</code> · <code>api.get(id)</code></li>
-            <li><code>api.update(id, props)</code> — set any property. Also <code>move</code>, <code>setDuration</code>, <code>setTrack</code>, <code>setSpeed</code></li>
-            <li><code>setLook</code> · <code>setMotion</code> · <code>setIn(id, anim, secs)</code> · <code>setVolume</code> · <code>setOpacity</code></li>
-            <li><code>api.splitAt</code> · <code>duplicate</code> · <code>remove</code> · <code>select</code></li>
-            <li><code>api.seek</code> · <code>play</code> · <code>pause</code> · <code>wait(ms)</code> · <code>time</code> · <code>duration</code></li>
-            <li><code>api.setAspect('9:16')</code> · <code>setProject({grain, vignette, name, bg})</code></li>
-            <li><code>api.batch(fn)</code> — group edits into one undo step</li>
-            <li><code>api.log</code> · <code>warn</code> · <code>error</code> · <code>clear</code> · <code>help()</code></li>
-          </ul>
-        </details>
+        <div class="pane-title"><span class="eyebrow">Apply to every photo and video</span></div>
+        <button class="btn wide" id="transAll"><svg class="ic"><use href="#i-transition"/></svg>Apply chosen transition to all</button>
+        <p class="help">Pick a transition, then choose it for the selected clip, or apply it to every photo and video on the timeline.</p>
       </div>
     </aside>
 
@@ -754,7 +732,7 @@ input[type=color]{width:100%;height:30px;padding:2px;background:#0e0c0a;border:1
       <div class="sec">
         <h4>Element</h4>
         <div class="seg" id="studioKind">
-          <button data-kind="text" class="on">Text</button><button data-kind="rect">Rectangle</button><button data-kind="circle">Circle</button><button data-kind="media">Photo / video</button>
+          <button data-kind="text" class="on">Text</button><button data-kind="rect">Rectangle</button><button data-kind="circle">Circle</button><button data-kind="media">Photo / video</button><button data-kind="frames">Flipbook</button>
         </div>
         <div id="studioTextBox">
           <input type="text" class="ai-input" id="studioText" placeholder="Words to animate" style="margin-top:8px">
@@ -770,6 +748,14 @@ input[type=color]{width:100%;height:30px;padding:2px;background:#0e0c0a;border:1
             <span class="help" style="margin:0;align-self:center">Video plays muted with the animation</span>
           </div>
           <input type="file" id="studioFile" hidden>
+        </div>
+        <div id="studioFramesBox" hidden style="margin-top:8px">
+          <div class="row2">
+            <button class="btn sm" id="studioAddFrames"><svg class="ic"><use href="#i-upload"/></svg>Add frames</button>
+            <button class="btn sm ghost" id="studioClearFrames">Clear</button>
+          </div>
+          <p class="help" id="studioFrameCount"></p>
+          <label class="field"><span class="fl"><span>Frames per second</span><output id="studioFpsOut">12 fps</output></span><input type="range" id="studioFps" min="1" max="60" step="1" value="12"></label>
         </div>
         <label class="field"><span class="fl"><span>Size</span><output id="studioSizeOut">40%</output></span><input type="range" id="studioSize" min="5" max="100" step="1" value="40"></label>
         <label class="field"><span class="fl"><span>Length</span><output id="studioDurOut">3.0s</output></span><input type="range" id="studioDur" min="0.5" max="12" step="0.5" value="3"></label>
@@ -806,7 +792,6 @@ input[type=color]{width:100%;height:30px;padding:2px;background:#0e0c0a;border:1
 
 <input type="file" id="mediaInput" multiple accept="video/*,audio/*,image/*,.mkv,.avi,.wmv,.asf,.flv,.mpg,.mpeg,.ts,.mts,.m2ts,.3gp,.wma,.m4v,.mov" hidden>
 <input type="file" id="projectInput" accept=".claude,.json,application/json" hidden>
-<input type="file" id="scriptInput" accept=".js,text/javascript" hidden>
 <input type="file" id="srtInputFile" accept=".srt,text/plain" hidden>
 <div class="toast" id="toast" role="status"></div>
 <div class="modal-back" id="modalBack" hidden>
@@ -876,7 +861,17 @@ const EMOJIS = ['😀','🔥','✨','🎬','🎵','❤️','⭐','🌈','🚀','
 const TRANSITIONS = [
   ['none', 'None'], ['fade', 'Fade'], ['slide-left', 'Slide in'], ['slide-right', 'Slide left'],
   ['zoom', 'Zoom'], ['spin', 'Spin'], ['wipe', 'Wipe'], ['flash', 'Flash'],
+  ['shrink', 'Shrink'], ['blur', 'Blur in'], ['drop', 'Drop'], ['rise', 'Rise'], ['flip', 'Flip'],
 ];
+const FX = [['none', 'None'], ['glow', 'Glow'], ['pixelate', 'Pixelate'], ['invert', 'Invert'], ['tint', 'Tint']];
+// Sound effects are simple filters, so the live preview and the export use the same settings.
+const AUDIO_FX = {
+  none: { type: 'peaking', f: 1000, g: 0, q: 1, name: 'None' },
+  bass: { type: 'lowshelf', f: 200, g: 9, q: 1, name: 'Bass boost' },
+  treble: { type: 'highshelf', f: 4000, g: 7, q: 1, name: 'Bright' },
+  telephone: { type: 'bandpass', f: 1500, g: 0, q: 1.4, name: 'Telephone' },
+  muffled: { type: 'lowpass', f: 1200, g: 0, q: .7, name: 'Muffled' },
+};
 const MOTIONS = [['none', 'None'], ['kb-in', 'Zoom in'], ['kb-out', 'Zoom out'], ['pan-left', 'Pan left'], ['pan-right', 'Pan right'], ['push', 'Push in']];
 const TYPE_LABEL = { video: 'Video', image: 'Photo', audio: 'Audio', text: 'Text', solid: 'Solid', gradient: 'Gradient', shape: 'Shape', motion: 'Animation' };
 const TYPE_ICON = { video: 'film', image: 'image', audio: 'music', text: 'text', solid: 'square', gradient: 'gradient', shape: 'circle', motion: 'sparkle' };
@@ -899,7 +894,8 @@ const SPEC = {
   box: { t: 'bool' }, shadow: { t: 'bool' }, stroke: { t: 'num', min: 0, max: 30 }, strokeColor: { t: 'color' },
   anim: { t: 'enum', v: ['none', 'rise', 'pop', 'type'] },
   shape: { t: 'enum', v: ['rect', 'circle'] }, w: { t: 'num', min: 1, max: 150 }, h: { t: 'num', min: 1, max: 150 },
-  inner: { t: 'enum', v: ['text', 'shape', 'media'] }, repeat: { t: 'enum', v: ['once', 'loop', 'pingpong'] },
+  fx: { t: 'enum', v: FX.map(f => f[0]) }, tint: { t: 'color' }, afx: { t: 'enum', v: Object.keys(AUDIO_FX) },
+  inner: { t: 'enum', v: ['text', 'shape', 'media', 'frames'] }, fps: { t: 'num', min: 1, max: 60 }, repeat: { t: 'enum', v: ['once', 'loop', 'pingpong'] },
   cycle: { t: 'num', min: .1, max: 30 }, stagger: { t: 'num', min: 0, max: .5 },
   c1: { t: 'color' }, c2: { t: 'color' }, angle: { t: 'num', min: 0, max: 360 },
 };
@@ -973,6 +969,7 @@ function makeClip(props) {
     text: 'Your text', font: 'sans', fontSize: 96, weight: '800', color: '#ffffff', align: 'center',
     ypos: .5, box: false, shadow: true, stroke: 0, strokeColor: '#000000', anim: 'none',
     c1: '#d97757', c2: '#e8b86d', angle: 90, shape: 'rect', w: 40, h: 40,
+    fx: 'none', tint: '#d97757', afx: 'none', frames: [], fps: 12,
     ...props, track: props.track ?? defaultTrack,
   };
 }
@@ -1019,24 +1016,6 @@ function openModal(title, bodyHTML, buttons = []) {
   $('#modalBack').hidden = false;
 }
 function closeModal() { $('#modalBack').hidden = true; }
-function logLine(level, args) {
-  const msg = args.map(a => (a && typeof a === 'object') ? safeJSON(a) : String(a)).join(' ');
-  const con = $('#console');
-  const div = document.createElement('div');
-  div.className = 'ln ' + level;
-  div.textContent = msg;
-  con.appendChild(div);
-  while (con.childElementCount > 300) con.firstChild.remove();
-  con.scrollTop = con.scrollHeight;
-}
-function safeJSON(v) { try { return JSON.stringify(v); } catch (e) { return String(v); } }
-function downloadBlob(blob, name) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = name;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-}
 
 /* ================= undo / redo ================= */
 // Every mutation goes through edit(). The previous state goes on the undo stack. Edits that
@@ -1113,7 +1092,7 @@ function gradientFill(c) {
 
 /* Entry transitions run for inDur seconds at the start of a clip. */
 function entryState(c, t, W) {
-  const r = { alpha: 1, dx: 0, dy: 0, s: 1, rot: 0, wipe: 1, flash: 0 };
+  const r = { alpha: 1, dx: 0, dy: 0, s: 1, rot: 0, wipe: 1, flash: 0, sx: 1, blur: 0 };
   if (c.inAnim === 'none' || !(c.inDur > 0)) return r;
   const p = clamp((t - c.start) / c.inDur, 0, 1);
   const e = 1 - (1 - p) ** 3, inv = 1 - e;
@@ -1125,6 +1104,11 @@ function entryState(c, t, W) {
     case 'spin': r.rot = inv * -Math.PI / 2; r.s = .6 + .4 * e; r.alpha = e; break;
     case 'wipe': r.wipe = e; break;
     case 'flash': r.flash = 1 - p; break;
+    case 'shrink': r.s = .6 + .4 * e; r.alpha = e; break;
+    case 'blur': r.blur = inv * 14; r.alpha = e; break;
+    case 'drop': r.dy = -inv * canvas.height * .5; r.alpha = e; break;
+    case 'rise': r.dy = inv * canvas.height * .3; r.alpha = e; break;
+    case 'flip': r.sx = Math.max(.02, e); break;
   }
   return r;
 }
@@ -1183,6 +1167,7 @@ function drawClip(c, t) {
   }
   const W = canvas.width, H = canvas.height;
   const en = entryState(c, t, W);
+  const blurPx = (c.blur || 0) + en.blur;
   const q = clamp((t - c.start) / Math.max(.01, c.duration), 0, 1);
   const mo = motionState(c.motion, q);
   ctx.save();
@@ -1194,10 +1179,10 @@ function drawClip(c, t) {
   ctx.translate(W / 2 + W * (c.px || 0) / 100 + en.dx + mo.dx * W,
                 H / 2 + H * (c.py || 0) / 100 + en.dy + mo.dy * H);
   ctx.rotate((c.rotation || 0) * Math.PI / 180 + en.rot);
-  ctx.scale(base * (c.flip ? -1 : 1), base);
+  ctx.scale(base * (c.flip ? -1 : 1) * en.sx, base);
   ctx.translate(-W / 2, -H / 2);
   if (c.type === 'text') {
-    ctx.filter = c.blur > 0 ? `blur(${c.blur}px)` : 'none';
+    ctx.filter = blurPx > 0 ? `blur(${blurPx}px)` : 'none';
     drawText(c, t);
   } else if (c.type === 'solid') {
     ctx.fillStyle = c.c1;
@@ -1206,7 +1191,7 @@ function drawClip(c, t) {
     ctx.fillStyle = gradientFill(c);
     ctx.fillRect(0, 0, W, H);
   } else if (c.type === 'shape') {
-    ctx.filter = c.blur > 0 ? `blur(${c.blur}px)` : 'none';
+    ctx.filter = blurPx > 0 ? `blur(${blurPx}px)` : 'none';
     ctx.fillStyle = c.c1;
     const sw = W * (c.w ?? 40) / 100, sh = H * (c.h ?? 40) / 100;
     ctx.beginPath();
@@ -1220,15 +1205,19 @@ function drawClip(c, t) {
     if (ready) {
       const src = a.type === 'image' ? a.image : a.videoEl;
       ctx.filter = [LOOKS[c.look]?.f, `brightness(${c.brightness ?? 1})`,
-                    `contrast(${c.contrast ?? 1})`, `saturate(${c.saturation ?? 1})`].filter(Boolean).join(' ');
+                    `contrast(${c.contrast ?? 1})`, `saturate(${c.saturation ?? 1})`,
+                    blurPx > 0 ? `blur(${blurPx}px)` : ''].filter(Boolean).join(' ');
+      let bx = 0, by = 0, bw = W, bh = H;
       if (c.framed) {
-        const bw = W * (c.w ?? 40) / 100, bh = H * (c.h ?? 40) / 100;
-        roundRect(ctx, W / 2 - bw / 2, H / 2 - bh / 2, bw, bh, Math.min(bw, bh) * .05);
+        bw = W * (c.w ?? 40) / 100;
+        bh = H * (c.h ?? 40) / 100;
+        bx = W / 2 - bw / 2;
+        by = H / 2 - bh / 2;
+        roundRect(ctx, bx, by, bw, bh, Math.min(bw, bh) * .05);
         ctx.clip();
-        drawCover(ctx, src, W / 2 - bw / 2, H / 2 - bh / 2, bw, bh);
-      } else {
-        drawCover(ctx, src, 0, 0, W, H);
       }
+      drawCover(ctx, src, bx, by, bw, bh);
+      applyClipFx(c, src, bx, by, bw, bh);
     }
   }
   ctx.restore();
@@ -1239,6 +1228,36 @@ function drawClip(c, t) {
     ctx.fillRect(0, 0, W, H);
     ctx.restore();
   }
+}
+let pixelCanvas = null;
+function applyClipFx(c, src, x, y, w, h) {
+  if (!c.fx || c.fx === 'none') return;
+  ctx.save();
+  if (c.fx === 'invert') {
+    ctx.globalCompositeOperation = 'difference';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x, y, w, h);
+  } else if (c.fx === 'glow') {
+    ctx.filter = 'blur(28px)';
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha *= .55;
+    drawCover(ctx, src, x, y, w, h);
+  } else if (c.fx === 'tint') {
+    ctx.globalCompositeOperation = 'color';
+    ctx.fillStyle = c.tint || '#d97757';
+    ctx.fillRect(x, y, w, h);
+  } else if (c.fx === 'pixelate') {
+    const k = Math.max(4, Math.round(Math.min(w, h) / 40));
+    const sw = Math.max(1, Math.round(w / k)), sh = Math.max(1, Math.round(h / k));
+    pixelCanvas = pixelCanvas || document.createElement('canvas');
+    pixelCanvas.width = sw;
+    pixelCanvas.height = sh;
+    drawCover(pixelCanvas.getContext('2d'), src, 0, 0, sw, sh);
+    ctx.filter = 'none';
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(pixelCanvas, x, y, w, h);
+  }
+  ctx.restore();
 }
 function postFX(W, H) {
   const { grain, vignette } = state.project;
@@ -1308,7 +1327,6 @@ const EXT_TYPE = {
   wma: 'audio/x-ms-wma', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif',
   webp: 'image/webp', bmp: 'image/bmp', avif: 'image/avif',
 };
-const MEDIA_ACCEPT = 'video/*,audio/*,image/*,' + Object.keys(EXT_TYPE).map(e => '.' + e).join(',');
 function fileExt(name) { return ((name || '').match(/\.([^.]+)$/) || [])[1]?.toLowerCase() || ''; }
 function mediaInfo(f) {
   const mime = /^(video|audio|image)\//.test(f.type) ? f.type : (EXT_TYPE[fileExt(f.name)] || '');
@@ -1316,6 +1334,12 @@ function mediaInfo(f) {
   return ['video', 'audio', 'image'].includes(type) ? { type, mime } : null;
 }
 
+// Downloads a file and returns a same-origin blob URL. Loading the core this way avoids cross-origin worker errors.
+async function toBlobURL(url, type) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`could not download ${url.split('/').pop()}`);
+  return URL.createObjectURL(new Blob([await res.blob()], { type }));
+}
 // Transcodes a file the browser can't play into WebM (video) or Ogg (audio), entirely on this device.
 let ffmpegPromise = null;
 function loadScript(src) {
@@ -1330,11 +1354,14 @@ function loadScript(src) {
 function loadFFmpeg() {
   if (!ffmpegPromise) {
     ffmpegPromise = (async () => {
-      await loadScript('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js');
-      await loadScript('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/umd/index.js');
+      await loadScript('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.6/dist/umd/ffmpeg.js');
+      await loadScript('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.6/dist/umd/index.js');
       const ff = new FFmpegWASM.FFmpeg();
       const base = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd';
-      await ff.load({ coreURL: `${base}/ffmpeg-core.js`, wasmURL: `${base}/ffmpeg-core.wasm` });
+      await ff.load({
+        coreURL: await toBlobURL(`${base}/ffmpeg-core.js`, 'text/javascript'),
+        wasmURL: await toBlobURL(`${base}/ffmpeg-core.wasm`, 'application/wasm'),
+      });
       return ff;
     })().catch(err => { ffmpegPromise = null; throw err; });
   }
@@ -1392,6 +1419,7 @@ function registerAsset(file, type, name) {
   return a;
 }
 function importFiles(fileList, autoPlace = true) {
+  if (state.exporting) { toast('Finish the export first'); return; }
   const files = [...fileList].map(f => ({ f, info: mediaInfo(f) })).filter(x => x.info);
   if (!files.length) { toast('Choose a video, audio, or image file'); return []; }
   const created = files.map(({ f, info }) =>
@@ -1570,12 +1598,26 @@ function routeAsset(a) {
   if (!audio.ctx || !a.audioEl || a.gain) return;
   try {
     const src = audio.ctx.createMediaElementSource(a.audioEl);
+    const f = audio.ctx.createBiquadFilter();
     const g = audio.ctx.createGain();
     g.gain.value = 0;
-    src.connect(g);
+    setFxParams(f, 'none', true);
+    src.connect(f);
+    f.connect(g);
     g.connect(audio.master);
     a.gain = g;
+    a.fx = f;
   } catch (e) { /* already routed */ }
+}
+// Sets a filter node to one of the AUDIO_FX presets. Used live (smoothly) and offline (immediately).
+function setFxParams(node, fx, immediate = false) {
+  const p = AUDIO_FX[fx] || AUDIO_FX.none;
+  const now = audio.ctx ? audio.ctx.currentTime : 0;
+  node.type = p.type;
+  for (const [param, v] of [['frequency', p.f], ['gain', p.g], ['Q', p.q]]) {
+    if (immediate) node[param].value = v;
+    else node[param].setTargetAtTime(v, now, .03);
+  }
 }
 function sourceTime(c, a, t) {
   return clamp(c.sourceOffset + (t - c.start) * c.speed, 0, a.duration > 0 ? a.duration : Infinity);
@@ -1605,6 +1647,7 @@ function syncMedia(play) {
     const c = owner.get(a.id);
     const v = c && !audioMuted(c) ? (c.volume ?? 1) * fadeFactor(c, t) : 0;
     a.gain.gain.setTargetAtTime(v, audio.ctx.currentTime, .02);
+    if (a.fx) setFxParams(a.fx, c?.afx || 'none');
   }
 }
 
@@ -1674,6 +1717,7 @@ function followPlayhead() {
 
 /* ================= export ================= */
 function openExportModal() {
+  if (state.exporting) { toast('Finish the export first'); return; }
   if (!state.clips.length) return toast('Add clips before exporting');
   const [w, h] = ASPECTS[state.project.aspect];
   openModal('Export video',
@@ -1791,7 +1835,10 @@ async function renderAudioMix() {
     } else {
       g.gain.setValueAtTime(base, end);
     }
-    src.connect(g).connect(off.destination);
+    const f = off.createBiquadFilter();
+    setFxParams(f, c.afx, true);
+    src.connect(f);
+    f.connect(g).connect(off.destination);
     src.start(t0, c.sourceOffset, c.duration * c.speed);
     scheduled++;
   }
@@ -1808,7 +1855,10 @@ function toInt16(f) {
   return o;
 }
 async function encodeMp3(buffer, kbps = 192) {
-  await loadScript('https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js');
+  for (const file of ['lame.min.js', 'lame.all.js']) {
+    if (window.lamejs) break;
+    try { await loadScript(`https://cdn.jsdelivr.net/npm/lamejs@1.2.1/${file}`); } catch (e) { /* try the next name */ }
+  }
   if (!window.lamejs) throw new Error('the MP3 encoder did not load');
   const ch = buffer.numberOfChannels >= 2 ? 2 : 1;
   const enc = new lamejs.Mp3Encoder(ch, buffer.sampleRate, kbps);
@@ -1862,7 +1912,7 @@ async function exportAudio(fmt) {
 /* ================= fast MP4 export ================= */
 // Renders the timeline one frame at a time and encodes it with WebCodecs. Each frame waits until
 // every video shows the exact frame it needs, so nothing is blank, and it runs faster than real time.
-const MP4_MUXER_URL = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js';
+const MP4_MUXER_URL = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/build/mp4-muxer.js';
 async function pickVideoCodec(W, H) {
   for (const codec of ['avc1.640033', 'avc1.640028', 'avc1.42001f']) {
     try {
@@ -2453,6 +2503,7 @@ function renderInspector() {
       fld.range('inDur', 'Transition length', 0, 3, .05, c.inDur));
   }
   if (isMedia) {
+    html += section('Effect', fld.select('fx', 'Effect', FX, c.fx) + (c.fx === 'tint' ? fld.color('tint', 'Tint colour', c.tint) : ''));
     html += section('Colour', `<div class="chips" style="margin-bottom:10px">${lookChips(c.look)}</div>` +
       fld.range('brightness', 'Brightness', 0, 2, .01, c.brightness) +
       fld.range('contrast', 'Contrast', 0, 2, .01, c.contrast) +
@@ -2462,7 +2513,8 @@ function renderInspector() {
     fld.range('opacity', 'Opacity', 0, 1, .01, c.opacity) +
     fld.range('fadeIn', 'Fade in', 0, 5, .1, c.fadeIn) + fld.range('fadeOut', 'Fade out', 0, 5, .1, c.fadeOut));
   if (hasSound(c)) {
-    html += section('Audio', fld.range('volume', 'Volume', 0, 1.5, .01, c.volume) + fld.toggle('muted', 'Mute this clip', c.muted));
+    html += section('Audio', fld.range('volume', 'Volume', 0, 1.5, .01, c.volume) + fld.toggle('muted', 'Mute this clip', c.muted) +
+      fld.select('afx', 'Sound effect', Object.entries(AUDIO_FX).map(([k, v]) => [k, v.name]), c.afx));
   }
   if (c.type === 'text') {
     html += section('Text',
@@ -2570,13 +2622,17 @@ function normalizeClip(raw) {
   if (raw.look === undefined && raw.preset) c.look = LEGACY_LOOK[raw.preset] || raw.preset;
   if (!LOOKS[c.look]) c.look = 'none';
   if (c.type === 'audio') c.track = 2;
-  if (c.type === 'motion') c.keys = sanitizeKeys(raw.keys);
+  if (c.type === 'motion') {
+    c.keys = sanitizeKeys(raw.keys);
+    c.frames = Array.isArray(raw.frames) ? raw.frames.filter(x => typeof x === 'string').slice(0, 600) : [];
+  }
   c.id = typeof raw.id === 'string' ? raw.id : c.id;
   c.assetId = typeof raw.assetId === 'string' ? raw.assetId : null;
   c.sourceOffset = Math.max(0, Number(raw.sourceOffset) || 0);
   return c;
 }
 function openProject(file) {
+  if (state.exporting) { toast('Finish the export first'); return; }
   const reader = new FileReader();
   reader.onload = () => {
     try {
@@ -2623,6 +2679,7 @@ function resetProject() {
   toast('New project created');
 }
 function newProject() {
+  if (state.exporting) { toast('Finish the export first'); return; }
   openModal('Start a new project',
     '<p class="modal-text">This clears the timeline and removes imported media from the editor. Save first if you want to keep it.</p>',
     [{ label: 'Cancel', run: closeModal },
@@ -2724,188 +2781,6 @@ function openShortcuts() {
     [{ label: 'Close', cls: 'primary', run: closeModal }]);
 }
 
-/* ================= scripting API ================= */
-const publicClip = c => ({ ...c, name: displayName(c), end: c.start + c.duration });
-const api = {
-  get time() { return state.time; },
-  get duration() { return duration(); },
-  get fps() { return FPS; },
-  get clips() { return state.clips.map(publicClip); },
-  get assets() { return state.assets.map(a => ({ id: a.id, name: a.name, type: a.type, duration: a.duration })); },
-  looks: Object.keys(LOOKS),
-  get markers() { return state.markers.map(m => ({ ...m })); },
-  addMarker: label => addMarker(label),
-  removeSilences: id => removeSilences(needClip(id)),
-  get(id) { return publicClip(needClip(id)); },
-  log: (...a) => logLine('info', a),
-  warn: (...a) => logLine('warn', a),
-  error: (...a) => logLine('error', a),
-  clear: () => { $('#console').innerHTML = ''; },
-  help() { logLine('sys', ['Methods: ' + Object.keys(api).filter(k => typeof api[k] === 'function').join(', ')]); },
-  wait: ms => new Promise(r => setTimeout(r, Math.max(0, Number(ms) || 0))),
-  batch: fn => batchEdit(() => fn(api)),
-  addText(text, opts = {}) { return addLayer({ type: 'text', track: 1, text: String(text), ...propsFrom(opts) }).id; },
-  addSolid(color = '#ffffff', opts = {}) {
-    return addLayer({ type: 'solid', duration: 5, track: 1, ...propsFrom(opts), c1: coerce('color', color) ?? '#ffffff' }).id;
-  },
-  addGradient(c1 = '#d97757', c2 = '#e8b86d', opts = {}) {
-    return addLayer({ type: 'gradient', duration: 5, track: 1, ...propsFrom(opts),
-      c1: coerce('color', c1) ?? '#d97757', c2: coerce('color', c2) ?? '#e8b86d' }).id;
-  },
-  addShape(kind = 'rect', opts = {}) {
-    return addLayer({ type: 'shape', duration: 4, track: 1, ...propsFrom(opts), shape: kind === 'circle' ? 'circle' : 'rect' }).id;
-  },
-  addAsset(assetId, opts = {}) { const c = addAssetClip(assetId, { track: opts.track, start: opts.start }); return c ? c.id : null; },
-  update(id, props = {}) {
-    const c = needClip(id), rejected = [];
-    edit(() => { for (const [k, v] of Object.entries(props)) if (!applyProp(c, k, v)) rejected.push(k); });
-    refresh();
-    if (rejected.length) throw new Error('Rejected value for: ' + rejected.join(', '));
-    return publicClip(c);
-  },
-  move: (id, start) => api.update(id, { start }),
-  setDuration: (id, duration) => api.update(id, { duration }),
-  setTrack: (id, track) => api.update(id, { track }),
-  setVolume: (id, volume) => api.update(id, { volume }),
-  setOpacity: (id, opacity) => api.update(id, { opacity }),
-  setSpeed: (id, speed) => api.update(id, { speed }),
-  setLook: (id, look) => api.update(id, { look }),
-  setMotion: (id, motion) => api.update(id, { motion }),
-  setIn: (id, inAnim, inDur = .5) => api.update(id, { inAnim, inDur }),
-  setTransform: (id, t = {}) => api.update(id, t),
-  fade: (id, o = {}) => api.update(id, { ...(o.in !== undefined && { fadeIn: o.in }), ...(o.out !== undefined && { fadeOut: o.out }) }),
-  splitAt(id, time) { return splitClip(needClip(id), Number(time)).id; },
-  duplicate(id) {
-    const c = needClip(id);
-    let copy;
-    edit(() => { copy = { ...c, id: uid(), start: c.start + c.duration + .1 }; state.clips.push(copy); });
-    renderAll();
-    return copy.id;
-  },
-  remove(id) {
-    const c = needClip(id);
-    edit(() => { state.clips = state.clips.filter(x => x.id !== c.id); });
-    if (state.selected === c.id) state.selected = null;
-    renderAll();
-  },
-  select(id) { if (id !== null) needClip(id); select(id); },
-  seek(t) { seek(Number(t) || 0); },
-  play() { if (!state.playing) togglePlay(); },
-  pause() { pause(); },
-  setAspect(a) { if (!ASPECTS[a]) throw new Error('Unknown aspect: ' + a); setAspect(a); refresh(); },
-  setProject(p = {}) { setProjectSettings(p); },
-};
-
-const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-async function runScript() {
-  const code = $('#script').value;
-  const t0 = performance.now();
-  logLine('sys', ['Running…']);
-  try {
-    const fn = new AsyncFunction('api', '"use strict";' + code);
-    await fn(api);
-    logLine('ok', [`Finished in ${Math.round(performance.now() - t0)} ms`]);
-  } catch (err) {
-    const m = /<anonymous>:(\d+):\d+/.exec(err.stack || '');
-    const where = m ? ` (line ${Math.max(1, Number(m[1]) - 2)})` : '';
-    logLine('error', [`${err.name}: ${err.message}${where}`]);
-  }
-  renderAll();
-}
-
-/* ================= code editor ================= */
-const SNIPPETS = [
-  ['Title card', `// Title over a gradient backdrop
-api.addGradient('#d97757', '#e8b86d', { start: api.time, duration: 4 });
-api.addText('YOUR TITLE', { start: api.time, duration: 4, fontSize: 140, weight: '900', font: 'serif', anim: 'rise' });
-api.log('Title card added at ' + api.time.toFixed(2) + 's');`],
-  ['Cinematic finish', `// Film look and soft fades on every photo and video
-const visuals = api.clips.filter(c => c.type === 'video' || c.type === 'image');
-api.batch(() => {
-  visuals.forEach(c => api.update(c.id, { look: 'cinema', fadeIn: 0.5, fadeOut: 0.5 }));
-});
-api.log('Styled ' + visuals.length + ' clip(s)');`],
-  ['Ken Burns on photos', `// Slow zoom on every still image
-const photos = api.clips.filter(c => c.type === 'image');
-api.batch(() => photos.forEach(c => api.setMotion(c.id, 'kb-in')));
-api.log('Motion added to ' + photos.length + ' photo(s)');`],
-  ['Stack V1 back to back', `// Lay out V1 end to end from 0 seconds
-api.batch(() => {
-  let t = 0;
-  api.clips
-    .filter(c => c.track === 0)
-    .sort((a, b) => a.start - b.start)
-    .forEach(c => { api.move(c.id, t); t += c.duration; });
-});
-api.log('V1 is now ' + api.clips.filter(c => c.track === 0).length + ' clips');`],
-  ['Title sequence', `// Chapter cards, one after another
-const cards = ['Chapter One', 'Chapter Two', 'The End'];
-api.batch(() => {
-  cards.forEach((line, i) => {
-    api.addText(line, { start: i * 3, duration: 2.6, fontSize: 120, weight: '900', anim: 'pop', inAnim: 'fade', inDur: 0.4 });
-  });
-});
-api.log('Added ' + cards.length + ' title cards');`],
-  ['Vertical canvas', `// Switch to 9:16 for short-form video
-api.setAspect('9:16');
-api.log('Canvas set to 9:16');`],
-  ['List the timeline', `// Print every clip with its timing
-api.clips.forEach(c => {
-  api.log(c.type.padEnd(9) + c.start.toFixed(2) + 's → ' + c.end.toFixed(2) + 's  ' + c.name);
-});`],
-  ['Preview two seconds', `// Play the first two seconds, then pause
-api.seek(0);
-api.play();
-await api.wait(2000);
-api.pause();
-api.log('Previewed the first 2 seconds');`],
-];
-const DEFAULT_SCRIPT = `// Welcome to the Claude Editor scripting API.
-// Pick a snippet above or write your own. Press Ctrl+Enter to run.
-api.addText('YOUR TITLE', { start: 0, duration: 3, fontSize: 120, weight: '900', anim: 'rise' });
-api.log('Title layer added at 0s');`;
-
-const TOKEN = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\b(const|let|var|function|return|if|else|for|while|of|in|new|async|await|try|catch|throw|true|false|null|undefined|class|import|export)\b|(\b\d+(?:\.\d+)?\b)|\b(api)\b(?=\.)|(\.[A-Za-z_]\w*)(?=\s*\()/g;
-function highlight(src) {
-  let out = '', last = 0;
-  src.replace(TOKEN, (m, com, str, kw, num, apiw, meth, off) => {
-    out += esc(src.slice(last, off));
-    const cls = com ? 'cm' : str ? 'st' : kw ? 'kw' : num ? 'nu' : apiw ? 'ap' : 'fn';
-    out += `<span class="tk-${cls}">${esc(m)}</span>`;
-    last = off + m.length;
-    return m;
-  });
-  return out + esc(src.slice(last));
-}
-const ta = $('#script'), hlPre = $('#hl'), hlCode = $('#hlCode'), gut = $('#gutter');
-function syncEditorScroll() { hlPre.scrollTop = ta.scrollTop; hlPre.scrollLeft = ta.scrollLeft; gut.scrollTop = ta.scrollTop; }
-function paintCode() {
-  const src = ta.value;
-  hlCode.innerHTML = highlight(src) + '\n';
-  const n = src.split('\n').length;
-  if (gut.dataset.n !== String(n)) {
-    gut.textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n');
-    gut.dataset.n = String(n);
-  }
-  syncEditorScroll();
-}
-function insertText(text) {
-  ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, 'end');
-  paintCode();
-  ta.focus();
-}
-function setScript(code) { ta.value = code; paintCode(); }
-function populateSnippets() {
-  const sel = $('#snippetSel');
-  sel.innerHTML = '<option value="">Insert snippet…</option>' +
-    SNIPPETS.map((s, i) => `<option value="${i}">${esc(s[0])}</option>`).join('');
-  sel.addEventListener('change', () => {
-    const s = SNIPPETS[Number(sel.value)];
-    if (s) insertText('\n' + s[1] + '\n');
-    sel.value = '';
-  });
-}
-
 /* ================= keyboard ================= */
 document.addEventListener('keydown', e => {
   if (!$('#modalBack').hidden) { if (e.key === 'Escape') closeModal(); return; }
@@ -2913,6 +2788,7 @@ document.addEventListener('keydown', e => {
   const el = document.activeElement;
   const typing = Boolean(el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable));
   const k = e.key.toLowerCase();
+  if (state.exporting && (e.ctrlKey || e.metaKey) && k !== 's') return;   // no undo, redo or new media mid-export
   if (e.ctrlKey || e.metaKey) {
     if (k === 's') { e.preventDefault(); return saveProject(); }
     if (k === 'e') { e.preventDefault(); return openExportModal(); }
@@ -3012,7 +2888,7 @@ function removeSilences(c) {
 // A motion clip is a text or shape whose position, scale, turn, opacity and blur follow keyframes.
 // Keyframe t runs from 0 to 1 across one cycle. For a 'once' clip the cycle is the whole clip.
 const KEY_DEFAULT = { t: 0, x: 0, y: 0, s: 1, r: 0, o: 1, b: 0, e: 'smooth' };
-const EASINGS = [['smooth', 'Smooth'], ['linear', 'Linear'], ['in', 'Ease in'], ['out', 'Ease out'], ['hold', 'Hold']];
+const EASINGS = [['smooth', 'Smooth'], ['linear', 'Linear'], ['in', 'Ease in'], ['out', 'Ease out'], ['hold', 'Hold'], ['spring', 'Spring']];
 const ORBIT = Array.from({ length: 9 }, (_, k) => ({
   t: k / 8, x: +(15 * Math.cos(k * Math.PI / 4)).toFixed(2), y: +(15 * Math.sin(k * Math.PI / 4)).toFixed(2), e: 'linear',
 }));
@@ -3029,6 +2905,13 @@ const MOTION_PRESETS = [
   { name: 'Glitch', repeat: 'loop', cycle: .8, keys: [{ t: 0, x: 0, o: 1 }, { t: .1, x: -3, o: .4, e: 'hold' }, { t: .2, x: 4, o: 1, e: 'hold' }, { t: .35, x: 0, o: .6, e: 'hold' }, { t: .5, x: 2, o: 1, e: 'hold' }, { t: .7, x: -1, o: .5, e: 'hold' }, { t: 1, x: 0, o: 1 }] },
   { name: 'Blur in', keys: [{ t: 0, b: 18, o: 0 }, { t: .6, b: 0, o: 1 }, { t: 1, b: 0, o: 1 }] },
   { name: 'Wobble', repeat: 'pingpong', cycle: 1.6, keys: [{ t: 0, r: -8 }, { t: 1, r: 8 }] },
+  { name: 'Typewriter', stagger: .1, keys: [{ t: 0, o: 0 }, { t: .02, o: 1, e: 'hold' }, { t: 1, o: 1 }] },
+  { name: 'Zoom punch', repeat: 'pingpong', cycle: .5, keys: [{ t: 0, s: 1 }, { t: 1, s: 1.25, e: 'out' }] },
+  { name: 'Heartbeat', repeat: 'loop', cycle: 1, keys: [{ t: 0, s: 1 }, { t: .15, s: 1.2, e: 'out' }, { t: .3, s: 1, e: 'out' }, { t: .45, s: 1.15, e: 'out' }, { t: .6, s: 1 }, { t: 1, s: 1 }] },
+  { name: 'Wave', repeat: 'loop', cycle: 1.2, stagger: .06, keys: [{ t: 0, y: 0 }, { t: .5, y: -10 }, { t: 1, y: 0 }] },
+  { name: 'Swing', repeat: 'pingpong', cycle: 1.4, keys: [{ t: 0, r: -15 }, { t: 1, r: 15 }] },
+  { name: 'Float', repeat: 'pingpong', cycle: 3, keys: [{ t: 0, y: -4 }, { t: 1, y: 4 }] },
+  { name: 'Spin', repeat: 'loop', cycle: 3, keys: [{ t: 0, r: 0, e: 'linear' }, { t: 1, r: 360 }] },
   { name: 'Letter pop', stagger: .08, keys: [{ t: 0, s: .2, o: 0, y: 20 }, { t: .35, s: 1.1, o: 1, y: -4 }, { t: .5, s: 1, y: 0 }, { t: 1, s: 1, y: 0 }] },
 ];
 function sanitizeKeys(raw) {
@@ -3041,7 +2924,7 @@ function sanitizeKeys(raw) {
     r: clamp(num(k?.r, 0), -360, 360),
     o: clamp(num(k?.o, 1), 0, 1),
     b: clamp(num(k?.b, 0), 0, 30),
-    e: ['smooth', 'linear', 'in', 'out', 'hold'].includes(k?.e) ? k.e : 'smooth',
+    e: ['smooth', 'linear', 'in', 'out', 'hold', 'spring'].includes(k?.e) ? k.e : 'smooth',
   })).sort((a, b) => a.t - b.t);
   if (keys.length < 2) return [{ ...KEY_DEFAULT }, { ...KEY_DEFAULT, t: 1 }];
   return keys;
@@ -3052,6 +2935,11 @@ function easeT(u, e) {
     case 'in': return u * u;
     case 'out': return 1 - (1 - u) * (1 - u);
     case 'hold': return 0;
+    case 'spring': {
+      // A damped spring: overshoots the target, rings a little, then settles exactly on it at u = 1.
+      const end = 1 - Math.exp(-5) * Math.cos(9);
+      return (1 - Math.exp(-5 * u) * Math.cos(9 * u)) / end;
+    }
     default: return u * u * (3 - 2 * u);
   }
 }
@@ -3071,6 +2959,13 @@ function keyAt(keys, q) {
   return last;
 }
 // Maps the time since the clip started (local seconds) to a keyframe position from 0 to 1.
+// Which flipbook image shows at time t: frames advance at c.fps and loop or hold on the last frame.
+function frameIndexAt(c, t) {
+  const n = c.frames ? c.frames.length : 0;
+  if (!n) return -1;
+  const i = Math.floor(Math.max(0, t - c.start) * (c.fps || 12));
+  return c.repeat === 'loop' || c.repeat === 'pingpong' ? i % n : Math.min(n - 1, i);
+}
 function motionQ(c, local) {
   const l = Math.max(0, local);
   if (c.repeat === 'loop') return (l / Math.max(.1, c.cycle || c.duration)) % 1;
@@ -3083,11 +2978,16 @@ function motionQ(c, local) {
 // Turns a motion clip into the ordinary text or shape clip it shows at time t.
 function motionProps(c, t) {
   const k = keyAt(c.keys, motionQ(c, t - c.start));
-  let type = 'shape';
+  let type = 'shape', assetId = c.assetId;
   if (c.inner === 'text') type = 'text';
-  else if (c.inner === 'media') type = asset(c.assetId)?.type === 'video' ? 'video' : 'image';
-  return { ...c, type, px: k.x, py: k.y, scale: k.s, rotation: k.r,
-           opacity: (c.opacity ?? 1) * k.o, blur: k.b, framed: c.inner === 'media', motion: 'none', inAnim: 'none' };
+  else if (c.inner === 'frames') {
+    const i = frameIndexAt(c, t);
+    type = 'image';
+    assetId = i >= 0 ? c.frames[i] : null;
+  } else if (c.inner === 'media') type = asset(c.assetId)?.type === 'video' ? 'video' : 'image';
+  return { ...c, type, assetId, px: k.x, py: k.y, scale: k.s, rotation: k.r,
+           opacity: (c.opacity ?? 1) * k.o, blur: k.b, framed: c.inner === 'media' || c.inner === 'frames',
+           motion: 'none', inAnim: 'none' };
 }
 // Letter stagger: each character runs the same keyframes, starting a little after the one before it.
 function drawLetters(c, t) {
@@ -3122,13 +3022,13 @@ const studio = { target: null, draft: null, t: 0, playing: false, raf: 0, last: 
 const studioCanvas = $('#studioCanvas');
 function defaultDraft() {
   return { kind: 'text', text: 'Motion', color: '#f4efe7', fill: '#d97757', dur: 3, size: 40, assetId: null,
-           keys: MOTION_PRESETS[0].keys, repeat: 'once', cycle: 1.5, stagger: 0 };
+           frames: [], fps: 12, keys: MOTION_PRESETS[0].keys, repeat: 'once', cycle: 1.5, stagger: 0 };
 }
 function draftFromClip(c) {
-  const kind = c.inner === 'media' ? 'media' : c.inner === 'text' ? 'text' : c.shape;
+  const kind = c.inner === 'frames' ? 'frames' : c.inner === 'media' ? 'media' : c.inner === 'text' ? 'text' : c.shape;
   return { kind, text: c.text, color: c.color, fill: c.c1, dur: c.duration, size: c.w || 40,
-           assetId: c.assetId || null, keys: sanitizeKeys(c.keys), repeat: c.repeat || 'once',
-           cycle: c.cycle || 1.5, stagger: c.stagger || 0 };
+           assetId: c.assetId || null, frames: (c.frames || []).slice(), fps: c.fps || 12,
+           keys: sanitizeKeys(c.keys), repeat: c.repeat || 'once', cycle: c.cycle || 1.5, stagger: c.stagger || 0 };
 }
 // Seconds that one pass through the keyframes covers. Key times are shown in these seconds.
 function studioSpan() {
@@ -3137,19 +3037,20 @@ function studioSpan() {
 }
 function draftProps() {
   const d = studio.draft, W = canvas.width, H = canvas.height;
-  const isText = d.kind === 'text', isMedia = d.kind === 'media';
-  const a = isMedia ? asset(d.assetId) : null;
+  const isText = d.kind === 'text', isMedia = d.kind === 'media', isFrames = d.kind === 'frames';
+  const a = isMedia ? asset(d.assetId) : isFrames ? asset(d.frames[0]) : null;
   const aspect = a && a.w && a.h ? a.h / a.w : 1;
-  const h = isMedia ? d.size * (W / H) * aspect
+  const h = isMedia || isFrames ? d.size * (W / H) * aspect
           : d.kind === 'circle' ? d.size * W / H
           : d.size * .6;
   const name = isMedia ? (a?.name || 'Animated photo')
+             : isFrames ? `Flipbook · ${d.frames.length} frames`
              : isText ? (d.text || 'Animated text').slice(0, 30)
              : (d.kind === 'circle' ? 'Animated circle' : 'Animated rectangle');
   return {
-    inner: isMedia ? 'media' : isText ? 'text' : 'shape',
-    shape: isText || isMedia ? 'rect' : d.kind,
-    assetId: isMedia ? d.assetId : null, muted: true,
+    inner: isFrames ? 'frames' : isMedia ? 'media' : isText ? 'text' : 'shape',
+    shape: isText || isMedia || isFrames ? 'rect' : d.kind,
+    assetId: isMedia ? d.assetId : null, frames: isFrames ? d.frames.slice() : [], fps: d.fps, muted: true,
     text: d.text || 'Motion', color: d.color, c1: d.fill, fontSize: 150, weight: '900',
     duration: d.dur, keys: sanitizeKeys(d.keys), repeat: d.repeat, cycle: d.cycle,
     stagger: isText ? d.stagger : 0, w: d.size, h, name,
@@ -3237,8 +3138,14 @@ function syncStudioUI() {
   $('#studioDur').value = d.dur;
   $('#studioDurOut').textContent = d.dur.toFixed(1) + 's';
   $$('#studioKind [data-kind]').forEach(b => b.classList.toggle('on', b.dataset.kind === d.kind));
-  $('#studioTextBox').hidden = d.kind === 'media';
+  $('#studioTextBox').hidden = d.kind !== 'text' && d.kind !== 'rect' && d.kind !== 'circle';
   $('#studioMediaBox').hidden = d.kind !== 'media';
+  $('#studioFramesBox').hidden = d.kind !== 'frames';
+  $('#studioFrameCount').textContent = d.frames.length
+    ? `${d.frames.length} frames · one pass is ${(d.frames.length / d.fps).toFixed(2)}s at ${d.fps} fps`
+    : 'No frames yet. Choose several images at once, in the order you want them.';
+  $('#studioFps').value = d.fps;
+  $('#studioFpsOut').textContent = d.fps + ' fps';
   $$('#studioRepeat [data-repeat]').forEach(b => b.classList.toggle('on', b.dataset.repeat === d.repeat));
   $('#studioCycle').value = d.cycle;
   $('#studioCycleOut').textContent = d.cycle.toFixed(1) + 's';
@@ -3310,36 +3217,15 @@ function studioCommit() {
 }
 
 /* ================= AI ================= */
-const AI_API_DOC = `
-api.addText(text, {start, duration, fontSize, weight, font, color, ypos, align, anim, box, shadow, stroke, inAnim, inDur, motion})
-api.addSolid(color, {start, duration}) · api.addGradient(c1, c2, {start, duration, angle})
-api.addShape('rect'|'circle', {start, duration, c1, w, h})
-api.addAsset(assetId, {track, start}) -> clipId        (places an imported file; track 0 = V1, 1 = V2, 2 = audio)
-api.update(clipId, {start, duration, track, px, py, scale, rotation, flip, opacity, volume, muted, speed, look, motion, inAnim, inDur, fadeIn, fadeOut, brightness, contrast, saturation})
-api.move(clipId, start) · api.setDuration(clipId, s) · api.setTrack(clipId, track) · api.setVolume(clipId, v) · api.setOpacity(clipId, v) · api.setSpeed(clipId, v)
-api.setLook(clipId, look)   look: none, mono, noir, golden, arctic, teal, cinema, vivid, vintage, faded, warm, dreamy
-api.setMotion(clipId, motion)   motion: none, kb-in, kb-out, pan-left, pan-right, push
-api.setIn(clipId, inAnim, seconds)   inAnim: none, fade, slide-left, slide-right, zoom, spin, wipe, flash
-api.splitAt(clipId, time) -> newClipId · api.duplicate(clipId) · api.remove(clipId) · api.select(clipId)
-api.setAspect('16:9' | '9:16' | '1:1' | '4:5' | '21:9') · api.setProject({grain, vignette, name, bg})
-api.batch(() => { ... })  groups edits into one undo step
-api.clips (array of {id,type,track,start,duration,name,end}) · api.assets (array of {id,name,type,duration}) · api.get(id)
-api.time · api.duration · api.seek(t) · api.play() · api.pause()
-api.markers · api.addMarker(label) · api.removeSilences(clipId)
-api.log(...) · api.warn(...) · api.error(...)`;
-const AI_CHAT_SYSTEM = `You are Claude, the assistant built into Claude Editor, a browser video editor. Each message can include an [Editor context] block that lists the media and timeline. Be concise and practical.
+const AI_CHAT_SYSTEM = `You are Claude, the assistant built into Claude Editor, a browser video editor. Each message can include an [Editor context] block that lists the media, the timeline and the markers. Be concise and practical.
 
-When the user asks you to change, build or fix the edit, reply with one or two sentences, then ONE fenced javascript block. The block runs as the body of an async function that receives \`api\`. It is placed in the Code tab, and the user presses Run to apply it.
-- Use the exact asset ids from the media list. Never invent ids.
-- If the user asks for a rebuild or a fresh version, first remove the existing clips inside api.batch, with api.clips.forEach(c => api.remove(c.id)).
-- Otherwise adjust existing clips rather than duplicating them.
-- Times are in seconds. Main footage goes on track 0 (V1), titles and overlays on track 1 (V2), music and voiceover on track 2 (A1).
-- Use plain JavaScript and the api object only. No DOM, no network calls, no imports.
+You cannot change the project yourself. When the user asks how to make an edit, explain the steps using the editor's own controls, by name:
+- Media: import files, click one to preview it, double-click or press + to add it.
+- Text, Stickers, Effects (colour looks, camera motion, photo and video effects), Audio (sound effects, voiceover), Transition (entry transitions and Apply to all).
+- Timeline: Split (S), Ripple delete (Shift+Delete), markers (B), Remove silences in the Inspector, Animate for motion graphics.
+- Export: MP4 for final video, MP3 or WAV for audio only.
 
-When the user asks a question, answer in plain prose with no code.
-
-API reference:
-${AI_API_DOC}`;
+Do not write code.`;
 
 function aiStatus(msg, bad = false) {
   const el = $('#aiStatus');
@@ -3382,21 +3268,9 @@ function timelineSummary() {
   return state.clips.map(c => `- id=${c.id} type=${c.type} track=${c.track} start=${c.start.toFixed(2)} duration=${c.duration.toFixed(2)} name="${displayName(c)}"`).join('\n');
 }
 const aiHistory = [];
-const aiCodeBlocks = [];
 let aiBusy = false;
 function bubbleHTML(text) {
-  const re = /```(?:javascript|js)?\s*\n([\s\S]*?)```/g;
-  let html = '', last = 0, m;
-  while ((m = re.exec(text))) {
-    html += esc(text.slice(last, m.index));
-    const code = m[1].trim();
-    const idx = aiCodeBlocks.push(code) - 1;
-    html += `<pre class="codeblk">${esc(code)}</pre>` +
-            `<div class="codebar"><button class="btn sm" data-ai-insert="${idx}">Put in Code</button>` +
-            `<button class="btn sm primary" data-ai-run="${idx}">Run</button></div>`;
-    last = re.lastIndex;
-  }
-  return html + esc(text.slice(last));
+  return esc(text);
 }
 function addBubble(role, html, extra = '') {
   const box = $('#aiChat');
@@ -3440,7 +3314,6 @@ async function aiSend() {
 }
 function aiClear() {
   aiHistory.length = 0;
-  aiCodeBlocks.length = 0;
   $('#aiChat').innerHTML = '<div class="chat-empty">Ask me to build, trim or restyle your edit, or to explain what is on the timeline.</div>';
 }
 
@@ -3485,6 +3358,8 @@ async function aiGenerateVideo() {
 }
 
 /* ================= wiring ================= */
+let transChoice = 'fade';
+const transName = k => (TRANSITIONS.find(t => t[0] === k) || [k, k])[1];
 function bind() {
   const guard = fn => () => { if (!state.exporting) fn(); };
 
@@ -3499,11 +3374,6 @@ function bind() {
   $('#captureBtn').onclick = captureFrame;
   $('#mediaInput').addEventListener('change', e => { importFiles(e.target.files); e.target.value = ''; });
   $('#projectInput').addEventListener('change', e => { if (e.target.files[0]) openProject(e.target.files[0]); e.target.value = ''; });
-  $('#scriptInput').addEventListener('change', e => {
-    const f = e.target.files[0];
-    if (f) f.text().then(t => { setScript(t); toast('Script loaded'); });
-    e.target.value = '';
-  });
   $('#srtFile').onclick = () => $('#srtInputFile').click();
   $('#srtInputFile').addEventListener('change', e => {
     const f = e.target.files[0];
@@ -3562,6 +3432,12 @@ function bind() {
     if (em) addSticker(em.dataset.emoji);
   });
   $('#pane-effects').addEventListener('click', e => {
+    const fxb = e.target.closest('[data-fx]');
+    if (fxb) {
+      const c = clip(state.selected);
+      if (!c || (c.type !== 'video' && c.type !== 'image')) return toast('Select a photo or video first');
+      return patchSelected({ fx: fxb.dataset.fx }, `Effect: ${FX.find(f => f[0] === fxb.dataset.fx)[1]}`);
+    }
     const look = e.target.closest('[data-look]');
     if (look) return applyLook(look.dataset.look);
     const mo = e.target.closest('[data-motion]');
@@ -3569,12 +3445,6 @@ function bind() {
       const c = clip(state.selected);
       if (!c || !isVisual(c)) return toast('Select a video, photo or shape first');
       return patchSelected({ motion: mo.dataset.motion }, `Motion: ${MOTIONS.find(m => m[0] === mo.dataset.motion)[1]}`);
-    }
-    const tr = e.target.closest('[data-in]');
-    if (tr) {
-      const c = clip(state.selected);
-      if (!c || !isVisual(c)) return toast('Select a video, photo or shape first');
-      return patchSelected({ inAnim: tr.dataset.in, inDur: tr.dataset.in === 'none' ? 0 : .6 }, `Transition: ${TRANSITIONS.find(t => t[0] === tr.dataset.in)[1]}`);
     }
   });
   $('#pane-effects').addEventListener('input', e => {
@@ -3584,16 +3454,40 @@ function bind() {
     syncProjectUI();
     renderFrame(state.time);
   });
+  $('#pane-audio').addEventListener('click', e => {
+    const b = e.target.closest('[data-afx]');
+    if (!b) return;
+    const c = clip(state.selected);
+    if (!c || !hasSound(c)) return toast('Select a clip with sound');
+    patchSelected({ afx: b.dataset.afx }, `Sound: ${AUDIO_FX[b.dataset.afx].name}`);
+  });
+  $('#pane-transition').addEventListener('click', e => {
+    const tr = e.target.closest('[data-in]');
+    if (!tr) return;
+    transChoice = tr.dataset.in;
+    const c = clip(state.selected);
+    if (c && isVisual(c)) {
+      patchSelected({ inAnim: transChoice, inDur: Number($('#transDur').value) }, `Transition: ${transName(transChoice)}`);
+    } else {
+      toast(`${transName(transChoice)} chosen. Select a clip, or apply it to all.`);
+    }
+  });
+  $('#transDur').addEventListener('input', e => { $('#transDurOut').textContent = Number(e.target.value).toFixed(1) + 's'; });
+  $('#transDur').addEventListener('change', e => {
+    const c = clip(state.selected);
+    if (c && isVisual(c) && c.inAnim !== 'none') patchSelected({ inDur: Number(e.target.value) });
+  });
+  $('#transAll').onclick = () => {
+    const targets = state.clips.filter(c => c.type === 'video' || c.type === 'image');
+    if (!targets.length) return toast('No photos or videos on the timeline yet');
+    const len = Number($('#transDur').value);
+    batchEdit(() => targets.forEach(c => { c.inAnim = transChoice; c.inDur = len; }));
+    toast(`${transName(transChoice)} applied to ${targets.length} clip${targets.length === 1 ? '' : 's'}`);
+  };
   $('#recBtn').onclick = toggleVoice;
   $('#aiSend').onclick = aiSend;
   $('#aiClear').onclick = aiClear;
   $('#aiInput').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); aiSend(); } });
-  $('#aiChat').addEventListener('click', e => {
-    const ins = e.target.closest('[data-ai-insert]');
-    const run = e.target.closest('[data-ai-run]');
-    if (ins) { setScript(aiCodeBlocks[+ins.dataset.aiInsert]); showPane('code'); toast('Placed in the Code tab'); }
-    if (run) { setScript(aiCodeBlocks[+run.dataset.aiRun]); showPane('code'); runScript(); }
-  });
   $('#aiVidGo').onclick = aiGenerateVideo;
   $('#addBed').onclick = () => addLayer({ type: 'audio', track: 2, duration: 10, volume: 0, name: 'Audio bed' }) && toast('Blank audio bed added. Import music to fill it.');
   $('#freezeBtn').onclick = freezeFrame;
@@ -3666,16 +3560,30 @@ function bind() {
     studioSeek(studio.t);
   });
   $('#studioImport').onclick = () => $('#studioFile').click();
+  $('#studioAddFrames').onclick = () => $('#studioFile').click();
+  $('#studioClearFrames').onclick = () => { studio.draft.frames = []; syncStudioUI(); studioSeek(studio.t); };
+  $('#studioFps').addEventListener('input', e => {
+    studio.draft.fps = Number(e.target.value);
+    $('#studioFpsOut').textContent = studio.draft.fps + ' fps';
+    syncStudioUI();
+    studioSeek(studio.t);
+  });
   $('#studioFile').addEventListener('change', e => {
     const created = importFiles(e.target.files, false);
     e.target.value = '';
-    const visual = created.find(a => a.type !== 'audio');
-    if (visual) {
-      studio.draft.assetId = visual.id;
-      studio.draft.kind = 'media';
-      syncStudioUI();
-      studioSeek(studio.t);
+    if (studio.draft.kind === 'frames') {
+      const images = created.filter(a => a.type === 'image').map(a => a.id);
+      if (!images.length) toast('Choose image files for a flipbook');
+      studio.draft.frames.push(...images);
+    } else {
+      const visual = created.find(a => a.type !== 'audio');
+      if (visual) {
+        studio.draft.assetId = visual.id;
+        studio.draft.kind = 'media';
+      }
     }
+    syncStudioUI();
+    studioSeek(studio.t);
   });
   $('#studioRepeat').addEventListener('click', e => {
     const b = e.target.closest('[data-repeat]');
@@ -3744,7 +3652,11 @@ function bind() {
   $('#stopExport').onclick = finishExport;
   $('#discardExport').onclick = () => { state.cancelExport = true; finishExport(); };
 
-  $('#aspect').addEventListener('change', e => { setAspect(e.target.value); renderTimeline(); });
+  $('#aspect').addEventListener('change', e => {
+    if (state.exporting) { e.target.value = state.project.aspect; return toast('Finish the export first'); }
+    setAspect(e.target.value);
+    renderTimeline();
+  });
   $('#togThirds').onclick = e => toggleGuide(e.currentTarget, '#gThirds');
   $('#togSafe').onclick = e => toggleGuide(e.currentTarget, '#gSafe');
 
@@ -3800,26 +3712,6 @@ function bind() {
     window.addEventListener('pointerup', () => window.removeEventListener('pointermove', move), { once: true });
   });
 
-  $('#runBtn').onclick = runScript;
-  $('#resetScript').onclick = () => setScript(DEFAULT_SCRIPT);
-  $('#openScript').onclick = () => $('#scriptInput').click();
-  $('#saveScript').onclick = () => downloadBlob(new Blob([ta.value], { type: 'text/javascript' }), `${slug(state.project.name)}-script.js`);
-  $('#clearLog').onclick = () => { $('#console').innerHTML = ''; };
-
-  ta.addEventListener('input', paintCode);
-  ta.addEventListener('scroll', syncEditorScroll);
-  ta.addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runScript(); return; }
-    if (e.key === 'Tab') { e.preventDefault(); insertText('  '); return; }
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      const pos = ta.selectionStart;
-      const lineStart = pos ? ta.value.lastIndexOf('\n', pos - 1) + 1 : 0;
-      const indent = (ta.value.slice(lineStart, pos).match(/^\s*/) || [''])[0];
-      insertText('\n' + indent);
-    }
-  });
-
   $('#ruler').addEventListener('contextmenu', e => {
     const mk = e.target.closest('[data-marker]');
     if (!mk) return;
@@ -3855,18 +3747,18 @@ function init() {
   buildNoise();
   $('#lookGrid').innerHTML = lookChips('none');
   $('#emojiGrid').innerHTML = EMOJIS.map(em => `<button class="emoji-btn" data-emoji="${em}" title="Add ${em}">${em}</button>`).join('');
+  $('#fxGrid').innerHTML = FX.map(([k, name]) => `<button class="tile" data-fx="${k}"><span class="pv" style="background:linear-gradient(135deg,#3a2a22,#120f0c);font-size:11px">${name}</span>${name}</button>`).join('');
+  $('#afxGrid').innerHTML = Object.entries(AUDIO_FX).map(([k, v]) => `<button class="tile" data-afx="${k}"><span class="pv" style="background:linear-gradient(135deg,#1e3a33,#0c1210);font-size:11px">${v.name}</span>${v.name}</button>`).join('');
   $('#transGrid').innerHTML = TRANSITIONS.map(([k, name]) =>
     `<button class="tile" data-in="${k}"><span class="pv" style="background:linear-gradient(135deg,#3a2a22,#120f0c)"><svg class="ic" style="width:20px;height:20px"><use href="#i-transition"/></svg></span>${name}</button>`
   ).join('');
-  populateSnippets();
+  $('#studioFile').multiple = true;
   $('#studioFile').accept = 'video/*,image/*,' + Object.keys(EXT_TYPE).filter(e => /^(video|image)\//.test(EXT_TYPE[e])).map(e => '.' + e).join(',');
   $('#studioPresets').innerHTML = MOTION_PRESETS.map((p, i) => `<button class="btn" data-preset="${i}">${esc(p.name)}</button>`).join('');
-  setScript(DEFAULT_SCRIPT);
   bind();
   setAspect('16:9');
   syncProjectUI();
   renderAll();
-  logLine('sys', ['Claude Editor ready. Run api.help() to list the scripting methods.']);
 }
 init();
 
