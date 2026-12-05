@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Claude Editor</title>
+<title>Claude Editor v1.2</title>
 <style>
 :root{
   --bg:#0f0e0c;--panel:#171512;--panel2:#1f1c18;--line:#2e2a24;--line2:#3d372f;
@@ -355,6 +355,8 @@ input[type=color]{width:100%;height:30px;padding:2px;background:#0e0c0a;border:1
 .studio-presets .btn{padding:0 6px;font-size:11px}
 @media (max-width:820px){.studio-body{grid-template-columns:1fr}.studio-side{display:none}}
 
+.app-ver{display:inline-block;margin-left:6px;vertical-align:2px;font:700 9px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;color:#ffd9cc;background:var(--accent-soft);border:1px solid #6b4636;padding:3px 6px;border-radius:5px}
+
 /* responsive */
 @media (max-width:1180px){
   .main{grid-template-columns:270px minmax(0,1fr) 270px}
@@ -453,6 +455,7 @@ input[type=color]{width:100%;height:30px;padding:2px;background:#0e0c0a;border:1
       <div><b>Claude Editor</b><span>Video studio</span></div>
     </div>
     <input class="project-input" id="projectName" value="Untitled Project" spellcheck="false" aria-label="Project name">
+    <span class="app-ver" title="Claude Editor version">v1.2</span>
     <div class="top-actions">
       <button class="btn" id="importBtn" title="Import media (Ctrl+I)"><svg class="ic"><use href="#i-plus"/></svg><span class="lbl">Import</span></button>
       <button class="btn icon" id="newProject" title="New project"><svg class="ic"><use href="#i-file"/></svg></button>
@@ -1677,12 +1680,13 @@ function openExportModal() {
     `<p class="modal-text">Claude Editor records the live preview at <b>${w} × ${h}</b> and ${FPS} fps. ` +
     `The timeline is ${fmtDur(duration())} long, so the export takes about that long. Keep this tab in the foreground while it runs.</p>` +
     `<label class="field"><span class="fl">Format</span><select id="exportFmt" class="select" style="width:100%">` +
-    `<option value="mp4">MP4 · fast, frame-accurate, plays everywhere</option>` +
+    `<option value="mp4">MP4 · full 1080p, frame-accurate</option>` +
+    `<option value="mp4-draft">MP4 · draft 720p, smaller and quicker</option>` +
     `<option value="webm">WebM · smaller files</option>` +
     `<option value="mp3">MP3 · audio only</option>` +
     `<option value="wav">WAV · audio only, lossless</option></select></label>`,
     [{ label: 'Cancel', run: closeModal },
-     { label: 'Export', cls: 'primary', run: () => { const fmt = $('#exportFmt').value; closeModal(); if (fmt === 'mp3' || fmt === 'wav') exportAudio(fmt); else if (fmt === 'mp4') exportMp4Fast(); else startExport(fmt); } }]);
+     { label: 'Export', cls: 'primary', run: () => { const fmt = $('#exportFmt').value; closeModal(); if (fmt === 'mp3' || fmt === 'wav') exportAudio(fmt); else if (fmt === 'mp4' || fmt === 'mp4-draft') exportMp4Fast(fmt === 'mp4-draft'); else startExport(fmt); } }]);
 }
 function startExport(format = 'mp4') {
   if (!state.clips.length) return toast('Add clips before exporting');
@@ -1887,12 +1891,15 @@ async function prepareMedia(t) {
   }
   await Promise.all(waits);
 }
-async function exportMp4Fast() {
+async function exportMp4Fast(draft = false) {
   if (!window.VideoEncoder || !window.AudioEncoder || !window.VideoFrame) {
     return toast('This browser cannot do fast MP4 export. Choose WebM instead.');
   }
   if (!state.clips.length) return toast('Add clips before exporting');
-  const W = canvas.width, H = canvas.height, fps = FPS, frameUs = Math.round(1e6 / fps);
+  const origW = canvas.width, origH = canvas.height, fps = FPS, frameUs = Math.round(1e6 / fps);
+  const scale = draft ? 720 / Math.min(origW, origH) : 1;
+  const W = Math.round(origW * scale / 2) * 2, H = Math.round(origH * scale / 2) * 2;
+  const t0 = performance.now();
   const total = Math.max(1, Math.ceil(duration() * fps));
   const startT = state.time;
   pause();
@@ -1915,13 +1922,14 @@ async function exportMp4Fast() {
   const job = { stopped: false, cancel: false, error: null };
   const fail = e => { job.error = e; job.stopped = true; };
   const vEnc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: fail });
-  vEnc.configure({ codec, width: W, height: H, bitrate: 8e6, framerate: fps });
+  vEnc.configure({ codec, width: W, height: H, bitrate: draft ? 4e6 : 8e6, framerate: fps });
   let aEnc = null;
   if (audio) {
     aEnc = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: fail });
     aEnc.configure({ codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: 2, bitrate: 192000 });
   }
 
+  if (W !== origW || H !== origH) { canvas.width = W; canvas.height = H; }
   state.exporting = true;
   state.fastJob = job;
   state.cancelExport = false;
@@ -1940,7 +1948,12 @@ async function exportMp4Fast() {
       frame.close();
       rendered = f + 1;
       while (vEnc.encodeQueueSize > 8 && !job.stopped) await new Promise(r => setTimeout(r, 1));
-      if (f % 10 === 0) { updateExportUI(); await new Promise(r => setTimeout(r, 0)); }
+      if (f % 10 === 0) {
+        const done = (f + 1) / total, rate = (f + 1) / Math.max(.001, (performance.now() - t0) / 1000);
+        $('#exportBar').style.width = Math.round(done * 100) + '%';
+        $('#exportPct').textContent = `${Math.round(done * 100)}% · ${rate.toFixed(1)} frames/s · ${fmtClock((total - f - 1) / rate)} left`;
+        await new Promise(r => setTimeout(r, 0));
+      }
     }
     if (job.error) throw job.error;
     if (job.cancel) throw new Error('discarded');
@@ -1962,13 +1975,16 @@ async function exportMp4Fast() {
     }
     muxer.finalize();
     downloadBlob(new Blob([muxer.target.buffer], { type: 'video/mp4' }), `${slug(state.project.name)}.mp4`);
-    toast(job.stopped ? 'Stopped early. The part rendered so far is saved as MP4' : 'Export saved as MP4');
+    const took = fmtClock((performance.now() - t0) / 1000);
+    toast(job.stopped ? `Stopped early after ${took}. The part rendered so far is saved as MP4` : `Export saved as MP4 in ${took}`);
   } catch (err) {
     if (err && err.message === 'discarded') toast('Export discarded');
     else toast('Export failed: ' + (err && err.message ? err.message : err));
   } finally {
     try { vEnc.close(); } catch (e) { /* already closed */ }
     try { aEnc && aEnc.close(); } catch (e) { /* already closed */ }
+    canvas.width = origW;
+    canvas.height = origH;
     state.exporting = false;
     state.fastJob = null;
     document.body.classList.remove('exporting');
