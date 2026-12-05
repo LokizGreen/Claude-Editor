@@ -1677,12 +1677,12 @@ function openExportModal() {
     `<p class="modal-text">Claude Editor records the live preview at <b>${w} × ${h}</b> and ${FPS} fps. ` +
     `The timeline is ${fmtDur(duration())} long, so the export takes about that long. Keep this tab in the foreground while it runs.</p>` +
     `<label class="field"><span class="fl">Format</span><select id="exportFmt" class="select" style="width:100%">` +
-    `<option value="mp4">MP4 · plays on Windows, Mac, phones</option>` +
+    `<option value="mp4">MP4 · fast, frame-accurate, plays everywhere</option>` +
     `<option value="webm">WebM · smaller files</option>` +
     `<option value="mp3">MP3 · audio only</option>` +
     `<option value="wav">WAV · audio only, lossless</option></select></label>`,
     [{ label: 'Cancel', run: closeModal },
-     { label: 'Export', cls: 'primary', run: () => { const fmt = $('#exportFmt').value; closeModal(); if (fmt === 'mp3' || fmt === 'wav') exportAudio(fmt); else startExport(fmt); } }]);
+     { label: 'Export', cls: 'primary', run: () => { const fmt = $('#exportFmt').value; closeModal(); if (fmt === 'mp3' || fmt === 'wav') exportAudio(fmt); else if (fmt === 'mp4') exportMp4Fast(); else startExport(fmt); } }]);
 }
 function startExport(format = 'mp4') {
   if (!state.clips.length) return toast('Add clips before exporting');
@@ -1739,6 +1739,7 @@ function startExport(format = 'mp4') {
 }
 function finishExport() {
   if (!state.exporting) return;
+  if (state.fastJob) { state.fastJob.cancel = state.cancelExport; state.fastJob.stopped = true; return; }
   if (state.recorder && state.recorder.state !== 'inactive') state.recorder.stop();
   pause();
 }
@@ -1851,6 +1852,128 @@ async function exportAudio(fmt) {
     toast(`Audio saved as ${fmt.toUpperCase()}`);
   } catch (err) {
     toast('Audio export failed: ' + err.message);
+  }
+}
+
+/* ================= fast MP4 export ================= */
+// Renders the timeline one frame at a time and encodes it with WebCodecs. Each frame waits until
+// every video shows the exact frame it needs, so nothing is blank, and it runs faster than real time.
+const MP4_MUXER_URL = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js';
+async function pickVideoCodec(W, H) {
+  for (const codec of ['avc1.640033', 'avc1.640028', 'avc1.42001f']) {
+    try {
+      const r = await VideoEncoder.isConfigSupported({ codec, width: W, height: H, bitrate: 8e6, framerate: FPS });
+      if (r.supported) return codec;
+    } catch (e) { /* try the next profile */ }
+  }
+  return null;
+}
+// Makes sure each video is showing the exact frame for time t before that frame is drawn.
+async function prepareMedia(t) {
+  const waits = [];
+  for (const a of state.assets) {
+    const el = a.videoEl;
+    if (!el) continue;
+    const c = state.clips.find(x => x.assetId === a.id && isActive(x, t));
+    if (!c) continue;
+    const want = sourceTime(c, a, t);
+    if (Math.abs(el.currentTime - want) < 1 / (2 * FPS) && el.readyState >= 2) continue;
+    waits.push(new Promise(resolve => {
+      const done = () => { el.removeEventListener('seeked', done); clearTimeout(timer); resolve(); };
+      const timer = setTimeout(done, 3000);
+      el.addEventListener('seeked', done);
+      try { el.currentTime = want; } catch (e) { done(); }
+    }));
+  }
+  await Promise.all(waits);
+}
+async function exportMp4Fast() {
+  if (!window.VideoEncoder || !window.AudioEncoder || !window.VideoFrame) {
+    return toast('This browser cannot do fast MP4 export. Choose WebM instead.');
+  }
+  if (!state.clips.length) return toast('Add clips before exporting');
+  const W = canvas.width, H = canvas.height, fps = FPS, frameUs = Math.round(1e6 / fps);
+  const total = Math.max(1, Math.ceil(duration() * fps));
+  const startT = state.time;
+  pause();
+  if (state.voice) stopVoice();
+  const codec = await pickVideoCodec(W, H);
+  if (!codec) return toast('This browser cannot encode H.264 video. Choose WebM instead.');
+  try { await loadScript(MP4_MUXER_URL); }
+  catch (e) { return toast('Could not load the MP4 writer. Check your connection, or export WebM.'); }
+
+  toast('Mixing audio…');
+  let audio = null;
+  try { audio = await renderAudioMix(); } catch (e) { audio = null; }
+  const sr = audio ? audio.sampleRate : 44100;
+  const muxer = new Mp4Muxer.Muxer({
+    target: new Mp4Muxer.ArrayBufferTarget(),
+    video: { codec: 'avc', width: W, height: H },
+    audio: audio ? { codec: 'aac', numberOfChannels: 2, sampleRate: sr } : undefined,
+    fastStart: 'in-memory',
+  });
+  const job = { stopped: false, cancel: false, error: null };
+  const fail = e => { job.error = e; job.stopped = true; };
+  const vEnc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: fail });
+  vEnc.configure({ codec, width: W, height: H, bitrate: 8e6, framerate: fps });
+  let aEnc = null;
+  if (audio) {
+    aEnc = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: fail });
+    aEnc.configure({ codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: 2, bitrate: 192000 });
+  }
+
+  state.exporting = true;
+  state.fastJob = job;
+  state.cancelExport = false;
+  document.body.classList.add('exporting');
+  showExportUI(true);
+  syncMedia(false);
+  let rendered = 0;
+  try {
+    for (let f = 0; f < total && !job.stopped; f++) {
+      const t = f / fps;
+      state.time = t;
+      await prepareMedia(t);
+      renderFrame(t);
+      const frame = new VideoFrame(canvas, { timestamp: f * frameUs, duration: frameUs });
+      vEnc.encode(frame, { keyFrame: f % (fps * 2) === 0 });
+      frame.close();
+      rendered = f + 1;
+      while (vEnc.encodeQueueSize > 8 && !job.stopped) await new Promise(r => setTimeout(r, 1));
+      if (f % 10 === 0) { updateExportUI(); await new Promise(r => setTimeout(r, 0)); }
+    }
+    if (job.error) throw job.error;
+    if (job.cancel) throw new Error('discarded');
+    await vEnc.flush();
+    if (aEnc) {
+      const limit = Math.min(audio.length, Math.ceil(rendered / fps * sr));
+      const N = 1024;
+      for (let off = 0; off < limit; off += N) {
+        const n = Math.min(N, limit - off);
+        const data = new Float32Array(n * 2);
+        data.set(audio.getChannelData(0).subarray(off, off + n), 0);
+        data.set(audio.getChannelData(1).subarray(off, off + n), n);
+        const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: 2,
+                                   timestamp: Math.round(off / sr * 1e6), data });
+        aEnc.encode(ad);
+        ad.close();
+      }
+      await aEnc.flush();
+    }
+    muxer.finalize();
+    downloadBlob(new Blob([muxer.target.buffer], { type: 'video/mp4' }), `${slug(state.project.name)}.mp4`);
+    toast(job.stopped ? 'Stopped early. The part rendered so far is saved as MP4' : 'Export saved as MP4');
+  } catch (err) {
+    if (err && err.message === 'discarded') toast('Export discarded');
+    else toast('Export failed: ' + (err && err.message ? err.message : err));
+  } finally {
+    try { vEnc.close(); } catch (e) { /* already closed */ }
+    try { aEnc && aEnc.close(); } catch (e) { /* already closed */ }
+    state.exporting = false;
+    state.fastJob = null;
+    document.body.classList.remove('exporting');
+    showExportUI(false);
+    applyTime(startT);
   }
 }
 
