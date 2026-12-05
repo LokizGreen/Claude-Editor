@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Claude Editor v1.8</title>
+<title>Claude Editor v1.9</title>
 <style>
 :root{
   --bg:#0f0e0c;--panel:#171512;--panel2:#1f1c18;--line:#2e2a24;--line2:#3d372f;
@@ -357,6 +357,8 @@ input[type=color]{width:100%;height:30px;padding:2px;background:#0e0c0a;border:1
 
 .app-ver{display:inline-block;margin-left:6px;vertical-align:2px;font:700 9px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;color:#ffd9cc;background:var(--accent-soft);border:1px solid #6b4636;padding:3px 6px;border-radius:5px}
 
+.cut-range{position:absolute;top:0;bottom:0;z-index:6;pointer-events:none;background:rgba(217,119,87,.22);border-left:2px solid var(--accent);border-right:2px solid var(--accent)}
+
 /* responsive */
 @media (max-width:1180px){
   .main{grid-template-columns:270px minmax(0,1fr) 270px}
@@ -455,7 +457,7 @@ input[type=color]{width:100%;height:30px;padding:2px;background:#0e0c0a;border:1
       <div><b>Claude Editor</b><span>Video studio</span></div>
     </div>
     <input class="project-input" id="projectName" value="Untitled Project" spellcheck="false" aria-label="Project name">
-    <span class="app-ver" title="Claude Editor version">v1.8</span>
+    <span class="app-ver" title="Claude Editor version">v1.9</span>
     <div class="top-actions">
       <button class="btn" id="importBtn" title="Import media (Ctrl+I)"><svg class="ic"><use href="#i-plus"/></svg><span class="lbl">Import</span></button>
       <button class="btn icon" id="newProject" title="New project"><svg class="ic"><use href="#i-file"/></svg></button>
@@ -683,6 +685,9 @@ input[type=color]{width:100%;height:30px;padding:2px;background:#0e0c0a;border:1
     <div class="tl-bar">
       <span class="tl-title">Timeline</span>
       <button class="btn sm" id="splitBtn" title="Split at playhead (S)"><svg class="ic"><use href="#i-split"/></svg>Split</button>
+      <button class="btn sm" id="cutInBtn" title="Set cut start (I)">In</button>
+      <button class="btn sm" id="cutOutBtn" title="Set cut end (O)">Out</button>
+      <button class="btn sm" id="cutBtn" title="Cut out the In to Out section (X)"><svg class="ic"><use href="#i-split"/></svg>Cut</button>
       <button class="btn sm" id="dupBtn" title="Duplicate (Ctrl+D)"><svg class="ic"><use href="#i-copy"/></svg>Duplicate</button>
       <button class="btn sm" id="animBtn" title="Animation studio"><svg class="ic"><use href="#i-sparkle"/></svg>Animate</button>
       <button class="btn sm" id="rippleBtn" title="Delete and close the gap (Shift+Del)"><svg class="ic"><use href="#i-trash"/></svg>Ripple</button>
@@ -711,6 +716,7 @@ input[type=color]{width:100%;height:30px;padding:2px;background:#0e0c0a;border:1
           <div class="track-row" data-track="0"></div>
           <div class="track-row" data-track="2"></div>
           <div class="snap-guide" id="snapGuide" hidden></div>
+          <div class="cut-range" id="cutRange" hidden></div>
           <div class="playhead" id="playhead"></div>
         </div>
       </div>
@@ -920,7 +926,7 @@ const ctx = canvas.getContext('2d');
 const state = {
   assets: [], clips: [], selected: null, time: 0, playing: false, loop: false, exporting: false,
   zoom: 70, fps: 0, batch: 0, past: [], future: [], lastKey: null, lastKeyAt: 0, snap: true,
-  previewAsset: null, clipboard: null, markers: [],
+  previewAsset: null, clipboard: null, markers: [], cutIn: null, cutOut: null,
   tracks: [0, 1, 2].map(() => ({ hidden: false, muted: false })),
   project: { name: 'Untitled Project', aspect: '16:9', grain: 0, vignette: 0, bg: '#060504' },
   rafId: 0, last: 0, recorder: null, chunks: [], cancelExport: false, voice: null,
@@ -2193,6 +2199,7 @@ function updateTrackHeads() {
 }
 function placePlayhead() {
   $('#playhead').style.transform = `translateX(${state.time * state.zoom}px)`;
+  renderCutRange();
 }
 function updateFoot() {
   const n = state.clips.length;
@@ -2772,7 +2779,7 @@ function openShortcuts() {
   const rows = [
     ['Space', 'Play / pause'], ['← →', 'Previous / next frame (Shift: 1 second)'], ['Home / End', 'Start / end'],
     ['S', 'Split at playhead'], ['Delete', 'Delete clip'], ['Shift Delete', 'Ripple delete (close the gap)'],
-    ['M', 'Mute clip'], ['B', 'Add marker (right-click a marker to remove it)'], ['L', 'Toggle loop'], ['V', 'Record voiceover'], ['+ / −', 'Zoom timeline'],
+    ['M', 'Mute clip'], ['B', 'Add marker (right-click a marker to remove it)'], ['I / O', 'Set cut In / Out'], ['X', 'Cut out the In to Out section'], ['L', 'Toggle loop'], ['V', 'Record voiceover'], ['+ / −', 'Zoom timeline'],
     ['Ctrl D', 'Duplicate'], ['Ctrl C / V', 'Copy / paste clip'], ['Ctrl Z / Ctrl Shift Z', 'Undo / redo'],
     ['Ctrl I', 'Import media'], ['Ctrl S', 'Save project'], ['Ctrl E', 'Export video'], ['Esc', 'Deselect'], ['?', 'This list'],
   ];
@@ -2819,8 +2826,71 @@ document.addEventListener('keydown', e => {
       else if (k === 'l') toggleLoop();
       else if (k === 'v') toggleVoice();
       else if (k === 'b') addMarker();
+      else if (k === 'i') setCutPoint('in');
+      else if (k === 'o') setCutPoint('out');
+      else if (k === 'x') cutRange();
   }
 });
+
+/* ================= cut ================= */
+// Removes the time range [a, b] from every clip. Clips that straddle the range are split at its edges,
+// and everything after the range moves left so the gap closes. Pure function: no state is touched here.
+function cutClips(list, a, b) {
+  const len = b - a, out = [];
+  for (const c of list) {
+    const s0 = c.start, e0 = c.start + c.duration;
+    if (e0 <= a + 1e-6) { out.push(c); continue; }                    // entirely before the cut
+    if (s0 >= b - 1e-6) { out.push({ ...c, start: c.start - len }); continue; }  // entirely after: move left
+    if (s0 < a - 1e-6) out.push({ ...c, duration: a - s0 });          // keep the part before the cut
+    if (e0 > b + 1e-6) {                                              // keep the part after the cut
+      out.push({ ...c, id: uid(), start: a, duration: e0 - b, sourceOffset: c.sourceOffset + (b - s0) * c.speed });
+    }
+  }
+  return out;
+}
+function renderCutRange() {
+  const el = $('#cutRange');
+  const a = state.cutIn, b = state.cutOut;
+  el.hidden = a === null;
+  if (a === null) return;
+  el.style.left = (a * state.zoom) + 'px';
+  el.style.width = (b === null ? 2 : Math.max(2, (b - a) * state.zoom)) + 'px';
+}
+function setCutPoint(which) {
+  if (state.exporting) return toast('Finish the export first');
+  const t = state.time;
+  if (which === 'in') {
+    state.cutIn = t;
+    if (state.cutOut !== null && state.cutOut <= t) state.cutOut = null;
+    toast(`Cut starts at ${fmtTC(t).slice(0, 8)}`);
+  } else {
+    if (state.cutIn === null) return toast('Set the In point first');
+    if (t <= state.cutIn) return toast('Out must be after In');
+    state.cutOut = t;
+    toast(`Cut ends at ${fmtTC(t).slice(0, 8)}`);
+  }
+  renderCutRange();
+}
+function cutRange() {
+  if (state.exporting) return toast('Finish the export first');
+  const a = state.cutIn, b = state.cutOut;
+  if (a === null || b === null) return toast('Set the In and Out points first (I and O)');
+  if (b - a < .1) return toast('That section is too short to cut');
+  if (a >= duration()) return toast('The In point is past the end of the timeline');
+  const end = Math.min(b, duration()), len = end - a;
+  batchEdit(() => {
+    state.clips = cutClips(state.clips, a, end);
+    state.markers = state.markers
+      .filter(m => !(m.t > a && m.t < end))
+      .map(m => ({ ...m, t: m.t >= end ? m.t - len : m.t }));
+    state.selected = null;
+  });
+  state.cutIn = null;
+  state.cutOut = null;
+  state.time = Math.min(a, duration());
+  renderAll();
+  toast(`Cut ${fmtDur(len)} from the timeline`);
+}
 
 /* ================= markers ================= */
 function addMarker(label) {
@@ -3523,6 +3593,9 @@ function bind() {
   });
 
   $('#splitBtn').onclick = splitSelected;
+  $('#cutInBtn').onclick = () => setCutPoint('in');
+  $('#cutOutBtn').onclick = () => setCutPoint('out');
+  $('#cutBtn').onclick = cutRange;
   $('#animBtn').onclick = () => { const c = clip(state.selected); openStudio(c && c.type === 'motion' ? c : null); };
   $('#studioClose').onclick = closeStudio;
   $('#studioCancel').onclick = closeStudio;
