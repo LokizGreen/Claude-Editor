@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Claude Editor v1.9</title>
+<title>Claude Editor </title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22 width=%2232%22 height=%2232%22%3E%0A  %3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23211c17%22/%3E%0A  %3Cg stroke=%22%23d97757%22 stroke-width=%223%22 stroke-linecap=%22round%22%3E%0A    %3Cpath d=%22M16 7.5v17%22/%3E%0A    %3Cpath d=%22M16 7.5v17%22 transform=%22rotate(45 16 16)%22/%3E%0A    %3Cpath d=%22M16 7.5v17%22 transform=%22rotate(90 16 16)%22/%3E%0A    %3Cpath d=%22M16 7.5v17%22 transform=%22rotate(135 16 16)%22/%3E%0A  %3C/g%3E%0A%3C/svg%3E">
 <style>
 :root{
   --bg:#0f0e0c;--panel:#171512;--panel2:#1f1c18;--line:#2e2a24;--line2:#3d372f;
@@ -457,7 +458,7 @@ input[type=color]{width:100%;height:30px;padding:2px;background:#0e0c0a;border:1
       <div><b>Claude Editor</b><span>Video studio</span></div>
     </div>
     <input class="project-input" id="projectName" value="Untitled Project" spellcheck="false" aria-label="Project name">
-    <span class="app-ver" title="Claude Editor version">v1.9</span>
+    <span class="app-ver" title="Claude Editor version">v1.10.4</span>
     <div class="top-actions">
       <button class="btn" id="importBtn" title="Import media (Ctrl+I)"><svg class="ic"><use href="#i-plus"/></svg><span class="lbl">Import</span></button>
       <button class="btn icon" id="newProject" title="New project"><svg class="ic"><use href="#i-file"/></svg></button>
@@ -1022,6 +1023,14 @@ function openModal(title, bodyHTML, buttons = []) {
   $('#modalBack').hidden = false;
 }
 function closeModal() { $('#modalBack').hidden = true; }
+
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
 
 /* ================= undo / redo ================= */
 // Every mutation goes through edit(). The previous state goes on the undo stack. Edits that
@@ -1638,7 +1647,7 @@ function syncMedia(play) {
     for (const el of [a.videoEl, a.audioEl]) {
       if (!el) continue;
       if (!on) { if (!el.paused) el.pause(); continue; }
-      el.playbackRate = c.speed;
+      el.playbackRate = c.speed * (state.exportRate || 1);
       if (Math.abs(el.currentTime - srcT) > (el === a.videoEl ? .25 : .3)) {
         try { el.currentTime = srcT; } catch (e) { /* not seekable yet */ }
       }
@@ -1730,13 +1739,15 @@ function openExportModal() {
     `<p class="modal-text">Claude Editor records the live preview at <b>${w} × ${h}</b> and ${FPS} fps. ` +
     `The timeline is ${fmtDur(duration())} long, so the export takes about that long. Keep this tab in the foreground while it runs.</p>` +
     `<label class="field"><span class="fl">Format</span><select id="exportFmt" class="select" style="width:100%">` +
+    `<option value="mp4-v2" selected>MP4 · v3.0 fastest (default)</option>` +
     `<option value="mp4">MP4 · full 1080p, frame-accurate</option>` +
     `<option value="mp4-draft">MP4 · draft 720p, smaller and quicker</option>` +
     `<option value="webm">WebM · smaller files</option>` +
     `<option value="mp3">MP3 · audio only</option>` +
     `<option value="wav">WAV · audio only, lossless</option></select></label>`,
     [{ label: 'Cancel', run: closeModal },
-     { label: 'Export', cls: 'primary', run: () => { const fmt = $('#exportFmt').value; closeModal(); if (fmt === 'mp3' || fmt === 'wav') exportAudio(fmt); else if (fmt === 'mp4' || fmt === 'mp4-draft') exportMp4Fast(fmt === 'mp4-draft'); else startExport(fmt); } }]);
+     { label: 'Export', cls: 'primary', run: () => { const fmt = $('#exportFmt').value; closeModal(); if (fmt === 'mp3' || fmt === 'wav') exportAudio(fmt); else if (fmt === 'mp4-v2') exportMp4V2();
+          else if (fmt === 'mp4' || fmt === 'mp4-draft') exportMp4Fast(fmt === 'mp4-draft'); else startExport(fmt); } }]);
 }
 function startExport(format = 'mp4') {
   if (!state.clips.length) return toast('Add clips before exporting');
@@ -1940,7 +1951,7 @@ async function prepareMedia(t) {
     if (Math.abs(el.currentTime - want) < 1 / (2 * FPS) && el.readyState >= 2) continue;
     waits.push(new Promise(resolve => {
       const done = () => { el.removeEventListener('seeked', done); clearTimeout(timer); resolve(); };
-      const timer = setTimeout(done, 3000);
+      const timer = setTimeout(done, 500);   // a stalled seek must not hold every frame for seconds
       el.addEventListener('seeked', done);
       try { el.currentTime = want; } catch (e) { done(); }
     }));
@@ -2043,6 +2054,121 @@ async function exportMp4Fast(draft = false) {
     canvas.height = origH;
     state.exporting = false;
     state.fastJob = null;
+    document.body.classList.remove('exporting');
+    showExportUI(false);
+    applyTime(startT);
+  }
+}
+
+/* ================= MP4 v2: playback export ================= */
+// Plays the timeline once in step with the clock and encodes each frame as it is drawn.
+// Nothing seeks frame by frame, so the export takes about as long as the video itself.
+// Keep this tab in the foreground: browsers pause animation frames in background tabs.
+async function exportMp4V2() {
+  if (!window.VideoEncoder || !window.AudioEncoder || !window.VideoFrame) {
+    return toast('This browser cannot do MP4 v2. Choose WebM instead.');
+  }
+  if (!state.clips.length) return toast('Add clips before exporting');
+  const W = canvas.width, H = canvas.height, fps = FPS, frameUs = Math.round(1e6 / fps);
+  const D = duration(), total = Math.max(1, Math.ceil(D * fps));
+  const startT = state.time;
+  pause();
+  if (state.voice) stopVoice();
+  const codec = await pickVideoCodec(W, H);
+  if (!codec) return toast('This browser cannot encode H.264 video. Choose WebM instead.');
+  try { await loadScript(MP4_MUXER_URL); }
+  catch (e) { return toast('Could not load the MP4 writer. Check your connection, or export WebM.'); }
+
+  toast('Mixing audio…');
+  let audio = null;
+  try { audio = await renderAudioMix(); } catch (e) { audio = null; }
+  const sr = audio ? audio.sampleRate : 44100;
+  const muxer = new Mp4Muxer.Muxer({
+    target: new Mp4Muxer.ArrayBufferTarget(),
+    video: { codec: 'avc', width: W, height: H },
+    audio: audio ? { codec: 'aac', numberOfChannels: 2, sampleRate: sr } : undefined,
+    fastStart: 'in-memory',
+  });
+  const job = { stopped: false, cancel: false, error: null };
+  const fail = e => { job.error = e; job.stopped = true; };
+  const vEnc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: fail });
+  vEnc.configure({ codec, width: W, height: H, bitrate: 8e6, framerate: fps });
+  let aEnc = null;
+  if (audio) {
+    aEnc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: fail });
+    aEnc.configure({ codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: 2, bitrate: 192000 });
+  }
+
+  state.exporting = true;
+  state.fastJob = job;
+  state.cancelExport = false;
+  document.body.classList.add('exporting');
+  showExportUI(true);
+  let next = 0, dropped = 0;
+  const RATE = 3;                                // timeline runs three times faster than the clock
+  state.exportRate = RATE;
+  state.assets.forEach(a => { if (a.audioEl) a.audioEl.muted = true; });   // sound comes from the mix, not the speakers
+  try {
+    await prepareMedia(0);                       // first frames must be decoded before the clock starts
+    const t0 = performance.now();
+    await new Promise(resolve => {
+      const step = () => {
+        if (job.stopped) return resolve();
+        const t = (performance.now() - t0) / 1000 * RATE;
+        if (t >= D) return resolve();
+        state.time = t;
+        syncMedia(true);                          // videos play in step with the clock
+        while (next < total && next / fps <= t && !job.stopped) {
+          const busy = vEnc.encodeQueueSize > 6;
+          const waiting = state.clips.some(c => c.assetId && isActive(c, next / fps) && mediaWaiting(c));
+          if (busy || waiting) { dropped++; next++; continue; }
+          renderFrame(next / fps);
+          const frame = new VideoFrame(canvas, { timestamp: next * frameUs, duration: frameUs });
+          vEnc.encode(frame, { keyFrame: next % (fps * 2) === 0 });
+          frame.close();
+          next++;
+        }
+        if (next % 15 === 0) {
+          const pct = Math.min(100, Math.round(t / D * 100));
+          const rate = next / Math.max(.001, (performance.now() - t0) / 1000);
+          $('#exportBar').style.width = pct + '%';
+          $('#exportPct').textContent = `${pct}% · ${rate.toFixed(1)} frames/s · ${fmtClock(Math.max(0, (D - t) / RATE))} left`;
+        }
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+    if (job.error) throw job.error;
+    if (job.cancel) throw new Error('discarded');
+    await vEnc.flush();
+    if (aEnc) {
+      const limit = Math.min(audio.length, Math.ceil(next / fps * sr));
+      const N = 1024;
+      for (let off = 0; off < limit; off += N) {
+        const n = Math.min(N, limit - off);
+        const data = new Float32Array(n * 2);
+        data.set(audio.getChannelData(0).subarray(off, off + n), 0);
+        data.set(audio.getChannelData(1).subarray(off, off + n), n);
+        const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: 2,
+                                   timestamp: Math.round(off / sr * 1e6), data });
+        aEnc.encode(ad);
+        ad.close();
+      }
+      await aEnc.flush();
+    }
+    muxer.finalize();
+    downloadBlob(new Blob([muxer.target.buffer], { type: 'video/mp4' }), `${slug(state.project.name)}.mp4`);
+    toast(job.stopped ? 'Stopped early. The part so far is saved as MP4' : `Export saved as MP4 (v2)${dropped ? `, ${dropped} frames skipped to keep up` : ''}`);
+  } catch (err) {
+    if (err && err.message === 'discarded') toast('Export discarded');
+    else toast('Export failed: ' + (err && err.message ? err.message : err));
+  } finally {
+    try { vEnc.close(); } catch (e) { /* already closed */ }
+    try { aEnc && aEnc.close(); } catch (e) { /* already closed */ }
+    state.exporting = false;
+    state.exportRate = 1;
+    state.fastJob = null;
+    state.assets.forEach(a => { if (a.audioEl) a.audioEl.muted = false; });
     document.body.classList.remove('exporting');
     showExportUI(false);
     applyTime(startT);
