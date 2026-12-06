@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Claude Editor v1.10.5</title>
+<title>Claude Editor v1.10.6</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22 width=%2232%22 height=%2232%22%3E%0A  %3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23211c17%22/%3E%0A  %3Cg stroke=%22%23d97757%22 stroke-width=%223%22 stroke-linecap=%22round%22%3E%0A    %3Cpath d=%22M16 7.5v17%22/%3E%0A    %3Cpath d=%22M16 7.5v17%22 transform=%22rotate(45 16 16)%22/%3E%0A    %3Cpath d=%22M16 7.5v17%22 transform=%22rotate(90 16 16)%22/%3E%0A    %3Cpath d=%22M16 7.5v17%22 transform=%22rotate(135 16 16)%22/%3E%0A  %3C/g%3E%0A%3C/svg%3E">
 <style>
 :root{
@@ -468,7 +468,7 @@ input[type=color]{width:100%;height:30px;padding:2px;background:#0e0c0a;border:1
       <div><b>Claude Editor</b><span>Video studio</span></div>
     </div>
     <input class="project-input" id="projectName" value="Untitled Project" spellcheck="false" aria-label="Project name">
-    <span class="app-ver" title="Claude Editor version">v1.10.5</span>
+    <span class="app-ver" title="Claude Editor version">v1.10.6</span>
     <div class="top-actions">
       <button class="btn" id="importBtn" title="Import media (Ctrl+I)"><svg class="ic"><use href="#i-plus"/></svg><span class="lbl">Import</span></button>
       <button class="btn icon" id="newProject" title="New project"><svg class="ic"><use href="#i-file"/></svg></button>
@@ -814,7 +814,9 @@ input[type=color]{width:100%;height:30px;padding:2px;background:#0e0c0a;border:1
       <b id="recTitle">Record</b><span class="rec-timer" id="recTimer">00:00</span><span class="spacer"></span>
       <button class="icon-btn" id="recClose" aria-label="Close recorder"><svg class="ic"><use href="#i-close"/></svg></button>
     </div>
+    <div class="seg" id="recSource" style="margin-bottom:10px"><button data-src="camera" class="on">Camera</button><button data-src="screen">Screen, tab or app</button></div>
     <video id="recPreview" muted playsinline></video>
+    <p class="ai-status" id="recStatus"></p>
     <label class="toggle-row" style="margin-top:10px"><span>Auto light: adjust brightness and contrast when the recording is added</span><input type="checkbox" id="recAuto" checked><i class="switch"></i></label>
     <div class="rec-actions"><button class="btn primary" id="recToggle">Start recording</button></div>
     <p class="help">Uses your camera and microphone. The clip is added to the timeline when you stop, and you can cancel without saving.</p>
@@ -2204,43 +2206,77 @@ async function exportMp4V2() {
 }
 
 /* ================= recorder ================= */
-// Records the camera and microphone with the browser's recorder. The finished clip goes straight onto
-// the timeline. Browsers only allow camera access on secure pages (https or localhost).
-let recJob = null;
-async function openRecorder() {
+// Records your camera, or a screen: a browser tab, a window or the whole screen. Your microphone is
+// mixed in with any sound the shared screen plays. The browser always shows its own picker for screens.
+// Capture only works on secure pages (https or localhost).
+let recJob = null, recSrc = 'camera';
+const REC_HINT = {
+  camera: 'Your camera and microphone will be used.',
+  screen: 'You will pick a window, tab or screen to share. Tick "share tab audio" to include its sound.',
+};
+function openRecorder() {
   if (state.exporting) return toast('Finish the export first');
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
-    return toast('Recording is not supported in this browser. Try Chrome or Edge.');
-  }
-  let stream;
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: true });
-  } catch (err) {
-    return toast('Camera or microphone was blocked: ' + (err.message || err.name));
-  }
-  recJob = { stream, rec: null, chunks: [], t0: 0, timer: 0, cancel: false };
-  const pv = $('#recPreview');
-  pv.srcObject = stream;
-  pv.play().catch(noop);
+  if (!window.MediaRecorder) return toast('Recording is not supported in this browser. Try Chrome or Edge.');
+  if (recJob) return;
+  // Created straight away, inside the click, so browsers allow it to play the microphone later.
+  let ac = null;
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; }
+  recJob = { stream: null, sources: [], rec: null, chunks: [], t0: 0, timer: 0, cancel: false, ac };
   $('#recTimer').textContent = '00:00';
   $('#recToggle').textContent = 'Start recording';
   $('#recToggle').classList.remove('rec-on');
+  $('#recStatus').textContent = REC_HINT[recSrc];
   $('#recOverlay').hidden = false;
 }
 function closeRecorder() {
   if (!recJob) return;
   clearInterval(recJob.timer);
-  recJob.stream.getTracks().forEach(t => t.stop());
+  recJob.sources.forEach(s => s.getTracks().forEach(t => t.stop()));
+  if (recJob.stream) recJob.stream.getTracks().forEach(t => t.stop());
+  if (recJob.ac) recJob.ac.close().catch(noop);
   $('#recPreview').srcObject = null;
   $('#recOverlay').hidden = true;
   recJob = null;
 }
-function toggleRecording() {
-  if (!recJob) return;
-  if (recJob.rec && recJob.rec.state === 'recording') return recJob.rec.stop();
+// Mixes the shared screen's sound and the microphone into one audio track, so the clip has one sound.
+function mixTracks(job, video, audioTracks) {
+  const out = [video];
+  if (audioTracks.length && job.ac) {
+    const dest = job.ac.createMediaStreamDestination();
+    audioTracks.forEach(t => job.ac.createMediaStreamSource(new MediaStream([t])).connect(dest));
+    out.push(...dest.stream.getAudioTracks());
+    job.ac.resume().catch(noop);
+  } else {
+    out.push(...audioTracks);
+  }
+  return new MediaStream(out);
+}
+async function captureSource(job) {
+  if (recSrc === 'screen') {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+      throw new Error('screen capture is not supported in this browser');
+    }
+    const screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true });
+    job.sources.push(screen);
+    let mic = null;
+    try {
+      mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+      job.sources.push(mic);
+    } catch (e) { /* no microphone: record the shared sound only */ }
+    const video = screen.getVideoTracks()[0];
+    // If the person stops sharing from the browser, finish the recording with what was captured.
+    video.addEventListener('ended', () => { if (job.rec && job.rec.state === 'recording') job.rec.stop(); });
+    return mixTracks(job, video, [...screen.getAudioTracks(), ...(mic ? mic.getAudioTracks() : [])]);
+  }
+  const cam = await navigator.mediaDevices.getUserMedia({
+    video: { width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: true,
+  });
+  job.sources.push(cam);
+  return cam;
+}
+function startRecorder(job) {
   const mime = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm']
     .find(m => MediaRecorder.isTypeSupported(m)) || '';
-  const job = recJob;
   let rec;
   try {
     rec = new MediaRecorder(job.stream, mime ? { mimeType: mime } : undefined);
@@ -2259,6 +2295,32 @@ function toggleRecording() {
   rec.start(500);
   $('#recToggle').textContent = 'Stop recording';
   $('#recToggle').classList.add('rec-on');
+  $('#recStatus').textContent = 'Recording…';
+  $$('#recSource [data-src]').forEach(b => { b.disabled = true; });
+}
+async function toggleRecording() {
+  if (!recJob) return;
+  if (recJob.rec) {
+    if (recJob.rec.state === 'recording') recJob.rec.stop();
+    return;
+  }
+  if (!recJob.stream) {
+    const btn = $('#recToggle');
+    btn.disabled = true;
+    $('#recStatus').textContent = recSrc === 'screen' ? 'Choose what to share in the browser\u2019s picker…' : 'Starting the camera…';
+    try {
+      recJob.stream = await captureSource(recJob);
+    } catch (err) {
+      btn.disabled = false;
+      $('#recStatus').textContent = REC_HINT[recSrc];
+      return toast(`Could not start: ${err.message || err.name}`);
+    }
+    btn.disabled = false;
+    const pv = $('#recPreview');
+    pv.srcObject = recJob.stream;
+    pv.play().catch(noop);
+  }
+  startRecorder(recJob);
 }
 function cancelRecording() {
   if (!recJob) return;
@@ -2272,19 +2334,19 @@ function finishRecording(job, mime) {
   const auto = $('#recAuto').checked;
   const secs = (performance.now() - job.t0) / 1000;
   const blob = new Blob(job.chunks, { type: mime });
+  const label = recSrc === 'screen' ? 'Screen recording' : 'Recording';
   closeRecorder();
   if (job.cancel) return toast('Recording discarded');
   if (!blob.size || secs < .5) return toast('That recording was too short');
   const stamp = new Date().toTimeString().slice(0, 5).replace(':', '-');
   const ext = mime.includes('mp4') ? 'mp4' : 'webm';
-  const a = registerAsset(new File([blob], `Recording ${stamp}.${ext}`, { type: mime }), 'video');
+  const a = registerAsset(new File([blob], `${label} ${stamp}.${ext}`, { type: mime }), 'video');
   // Browsers often report no length for a fresh recording, so use the measured one.
   a.duration = secs;
   const c = addAssetClip(a.id, { track: 0 });
-  toast(`Recording added: ${fmtDur(secs)}`);
+  toast(`${label} added: ${fmtDur(secs)}`);
   if (auto && c) runAutoLight(a, c);
 }
-
 /* ================= auto light ================= */
 // Reads one frame, measures its average brightness and spread, and sets brightness, contrast and
 // saturation to bring a dim or flat picture towards a balanced one. This is automatic correction,
@@ -3736,6 +3798,13 @@ function bind() {
   $('#recordBtn').onclick = openRecorder;
   $('#recToggle').onclick = toggleRecording;
   $('#recClose').onclick = cancelRecording;
+  $('#recSource').addEventListener('click', e => {
+    const b = e.target.closest('[data-src]');
+    if (!b || (recJob && (recJob.stream || recJob.rec))) return;
+    recSrc = b.dataset.src;
+    $$('#recSource [data-src]').forEach(x => x.classList.toggle('on', x === b));
+    if (recJob) $('#recStatus').textContent = REC_HINT[recSrc];
+  });
   $('#emptyImport').onclick = () => $('#mediaInput').click();
   $('#emptyTitle').onclick = () => addTextPreset('title');
   $('#openBtn').onclick = () => $('#projectInput').click();
