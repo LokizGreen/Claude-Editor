@@ -10,55 +10,149 @@
   *{box-sizing:border-box}
   html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   body{background:radial-gradient(900px 600px at 10% -10%,rgba(217,119,87,.14),transparent 60%),radial-gradient(800px 500px at 110% 110%,rgba(232,184,109,.08),transparent 60%),var(--bg)}
-  header{display:flex;align-items:center;justify-content:space-between;padding:20px 32px;border-bottom:1px solid var(--line)}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 32px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(15,14,12,.85);backdrop-filter:blur(8px);z-index:2}
   .brand{display:flex;align-items:center;gap:12px}
   .brand svg{width:34px;height:34px}
   .brand b{font:700 17px Georgia,"Times New Roman",serif}
   .brand span{display:block;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+  nav{display:flex;align-items:center;gap:18px;font-size:14px}
+  nav a{color:var(--muted);text-decoration:none}
+  nav a:hover{color:var(--text)}
   .ver{font:700 10px ui-monospace,monospace;color:#ffd9cc;background:#3a2a22;border:1px solid #6b4636;padding:4px 7px;border-radius:6px}
-  main{max-width:980px;margin:0 auto;padding:72px 32px 48px}
-  h1{font:700 52px/1.08 Georgia,"Times New Roman",serif;margin:0 0 18px;letter-spacing:-.01em}
+  .hero{max-width:1000px;margin:0 auto;padding:84px 32px 40px;text-align:left}
+  .eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent2);font-weight:700}
+  h1{font:700 56px/1.05 Georgia,"Times New Roman",serif;margin:14px 0 18px;letter-spacing:-.015em}
   h1 em{color:var(--accent);font-style:normal}
-  .lead{font-size:18px;line-height:1.6;color:#cfc5b3;max-width:640px;margin:0 0 34px}
+  .lead{font-size:18px;line-height:1.6;color:#cfc5b3;max-width:660px;margin:0 0 32px}
   .cta{display:inline-flex;align-items:center;gap:10px;padding:15px 24px;border-radius:12px;background:linear-gradient(180deg,#e8906f,#c8654a);color:#fff;font-weight:700;font-size:16px;text-decoration:none;box-shadow:0 10px 28px rgba(217,119,87,.35);transition:transform .15s,box-shadow .15s}
   .cta:hover{transform:translateY(-1px);box-shadow:0 14px 34px rgba(217,119,87,.45)}
+  .ghost{display:inline-flex;align-items:center;gap:8px;margin-left:12px;padding:14px 20px;border-radius:12px;border:1px solid var(--line);color:var(--text);text-decoration:none;font-weight:600}
+  .ghost:hover{border-color:#5a4a3e}
   .note{font-size:12px;color:var(--muted);margin-top:14px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:64px}
+  section{max-width:1000px;margin:0 auto;padding:40px 32px}
+  section h2{font:700 26px Georgia,"Times New Roman",serif;margin:0 0 6px}
+  section > p{color:var(--muted);margin:0 0 22px;font-size:14px;line-height:1.6}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
   .card h3{margin:0 0 8px;font-size:15px}
   .card p{margin:0;font-size:13px;line-height:1.6;color:var(--muted)}
   .card .tag{font:700 10px ui-monospace,monospace;color:var(--accent2);letter-spacing:.08em;margin-bottom:10px;display:block}
-  footer{text-align:center;color:var(--muted);font-size:12px;padding:40px 20px;border-top:1px solid var(--line);margin-top:64px}
-  @media (max-width:640px){h1{font-size:38px}header{padding:16px 20px}main{padding:48px 20px}}
+  .steps{counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;list-style:none;padding:0;margin:0}
+  .steps li{counter-increment:s;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 20px 20px 62px;position:relative;font-size:14px;line-height:1.55;color:#cfc5b3}
+  .steps li::before{content:counter(s);position:absolute;left:20px;top:18px;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:800}
+  .tags{display:flex;flex-wrap:wrap;gap:8px}
+  .tags span{font-size:12px;color:#e9dccb;background:#211c17;border:1px solid #3d372f;padding:6px 10px;border-radius:999px}
+  .privacy{background:linear-gradient(180deg,#1f1b17,#17140f);border:1px solid #4a3f34;border-radius:16px;padding:26px}
+  .privacy h2{margin-bottom:8px}
+  footer{text-align:center;color:var(--muted);font-size:12px;padding:40px 20px;border-top:1px solid var(--line);margin-top:40px}
+  /* ---- animation ---- */
+  @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  @keyframes drift{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(30px,-20px) scale(1.08)}}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes glow{0%,100%{box-shadow:0 10px 28px rgba(217,119,87,.35)}50%{box-shadow:0 14px 44px rgba(217,119,87,.6)}}
+  @keyframes shine{0%{background-position:-200% 0}100%{background-position:200% 0}}
+  body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;opacity:.55;
+    background:radial-gradient(500px 360px at 20% 30%,rgba(217,119,87,.18),transparent 70%),radial-gradient(420px 320px at 80% 70%,rgba(232,184,109,.12),transparent 70%);
+    animation:drift 18s ease-in-out infinite}
+  .eyebrow,h1,.lead,.cta,.ghost,.note{opacity:0;animation:rise .8s cubic-bezier(.2,.8,.2,1) forwards}
+  .eyebrow{animation-delay:.05s}h1{animation-delay:.15s}.lead{animation-delay:.3s}
+  .cta{animation:rise .8s .42s cubic-bezier(.2,.8,.2,1) forwards,glow 2.8s 1.3s ease-in-out infinite}
+  .ghost{animation-delay:.52s}.note{animation-delay:.62s}
+  .brand svg{animation:float 4s ease-in-out infinite}
+  .cta:hover svg{animation:float 1s ease-in-out infinite}
+  .cta{background-size:200% 100%}
+  .cta::after{content:"";position:absolute;inset:0;border-radius:12px;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.25) 50%,transparent 70%);background-size:250% 100%;opacity:0;pointer-events:none}
+  .cta{position:relative;overflow:hidden}
+  .cta:hover::after{opacity:1;animation:shine 1.2s linear infinite}
+  .ghost{transition:transform .2s,border-color .2s,background .2s}
+  .ghost:hover{transform:translateY(-2px);background:#1a1714}
+  .reveal{opacity:0;transform:translateY(24px);transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+  .card{transition:transform .25s,border-color .25s,box-shadow .25s}
+  .card:hover{transform:translateY(-4px);border-color:#5a4a3e;box-shadow:0 14px 30px rgba(0,0,0,.35)}
+  .card .tag{transition:letter-spacing .3s}
+  .card:hover .tag{letter-spacing:.14em}
+  .steps li{transition:transform .25s,border-color .25s}
+  .steps li:hover{transform:translateY(-3px);border-color:#5a4a3e}
+  .steps li::before{transition:transform .4s}
+  .steps li:hover::before{transform:rotate(-8deg) scale(1.1)}
+  .tags span{transition:background .2s,transform .2s}
+  .tags span:hover{background:#2e2620;transform:translateY(-2px)}
+  .privacy{background-size:200% 200%}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.eyebrow,h1,.lead,.cta,.ghost,.note,.reveal{opacity:1!important;transform:none!important}}
+  @media (max-width:720px){h1{font-size:40px}header{padding:14px 20px}nav{display:none}section,.hero{padding-left:20px;padding-right:20px}.ghost{margin:12px 0 0}}
 </style>
 </head>
 <body>
 <header>
   <div class="brand">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#211c17"/><g stroke="#d97757" stroke-width="3" stroke-linecap="round"><path d="M16 7.5v17"/><path d="M16 7.5v17" transform="rotate(45 16 16)"/><path d="M16 7.5v17" transform="rotate(90 16 16)"/><path d="M16 7.5v17" transform="rotate(135 16 16)"/></g></svg>
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1f1a15"/><g stroke="#d97757" stroke-width="3" stroke-linecap="round" fill="none"><path d="M16.00 12.80L16.00 4.50"/><path d="M18.26 13.74L22.01 9.99"/><path d="M19.20 16.00L26.50 16.00"/><path d="M18.26 18.26L21.30 21.30"/><path d="M16.00 19.20L16.00 27.50"/><path d="M13.74 18.26L9.99 22.01"/><path d="M12.80 16.00L5.50 16.00"/><path d="M13.74 13.74L10.70 10.70"/></g></svg>
     <div><b>Claude Editor</b><span>Video studio</span></div>
   </div>
-  <span class="ver">v1.10.6</span>
+  <nav>
+    <a href="#features">Features</a>
+    <a href="#start">How it works</a>
+    <a href="#privacy">Privacy</a>
+    <span class="ver">v1.40</span>
+  </nav>
 </header>
 
-<main>
-  <h1>Edit video in your <em>browser</em>.</h1>
-  <p class="lead">Import your footage, cut it, add titles and animations, and export a finished MP4. Everything runs on your device, so your files never leave it.</p>
-  <a class="cta" href="claude_editor_v1.10.5.html">Open Claude Editor
+<div class="hero">
+  <div class="eyebrow">Edit video in your browser</div>
+  <h1>Make it <em>yours</em>, start to finish.</h1>
+  <p class="lead">Import footage, cut it, animate titles and photos, draw around a subject to put a new background behind it, and export an MP4. Everything runs on your device.</p>
+  <a class="cta" href="claude_editor_v1.40.html">Open Claude Editor
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
   </a>
-  <p class="note">Works best in Chrome or Edge on a computer. Keep the tab open while exporting.</p>
+  <a class="ghost" href="#features">See what's inside</a>
+  <p class="note">Best in Chrome or Edge on a computer. Keep the tab open while exporting.</p>
+</div>
 
+<section id="features" class="reveal-group">
+  <h2>What's inside</h2>
+  <p>Everything in the editor, grouped by what you'll use it for.</p>
   <div class="grid">
-    <div class="card"><span class="tag">EDIT</span><h3>Timeline editing</h3><p>Split, trim, ripple delete, and cut out any section with In and Out points.</p></div>
-    <div class="card"><span class="tag">ANIMATE</span><h3>Animation studio</h3><p>Text, shapes, photos, videos and flipbooks, with keyframes, spring motion and loops.</p></div>
-    <div class="card"><span class="tag">EFFECTS</span><h3>Transitions and looks</h3><p>Entry transitions, colour looks, glow, pixelate and more, applied to one clip or all.</p></div>
-    <div class="card"><span class="tag">AUDIO</span><h3>Sound</h3><p>Voiceover recording, sound effects, silence removal, and MP3 or WAV export.</p></div>
-    <div class="card"><span class="tag">CLAUDE</span><h3>Built-in assistant</h3><p>Ask Claude how to make an edit. It explains the steps using the editor's own controls.</p></div>
-    <div class="card"><span class="tag">PRIVATE</span><h3>Stays on your device</h3><p>Your footage is processed locally. Only the Claude assistant sends messages out, and only when you ask.</p></div>
+    <div class="card"><span class="tag">EDIT</span><h3>Timeline editing</h3><p>Split, trim, ripple delete, cut out a section with In and Out points, snap to edges, markers, and a half-second grid.</p></div>
+    <div class="card"><span class="tag">ANIMATE</span><h3>Animation studio</h3><p>Text, shapes, photos, videos, and flipbook frames, with keyframes, spring motion, loops, and letter stagger.</p></div>
+    <div class="card"><span class="tag">CUTOUT</span><h3>Subject cutout and green screen</h3><p>Draw around a subject, or use a rectangle or circle, then put a photo or video behind it.</p></div>
+    <div class="card"><span class="tag">TEMPLATES</span><h3>Ready-made edits</h3><p>Fill empty slots with your clips. TikTok, YouTube Shorts, intro and outro, slideshow, anime, cyberpunk, horror, and gaming montage.</p></div>
+    <div class="card"><span class="tag">LOOKS</span><h3>Looks and effects</h3><p>Colour looks from Cinema to Anime, glow, glitch, pixelate, and tint. Transitions and zoom punch.</p></div>
+    <div class="card"><span class="tag">AUDIO</span><h3>Sound</h3><p>Voiceover recording, Adam's voice, sound effects, silence removal, and MP3 or WAV export.</p></div>
+    <div class="card"><span class="tag">RECORD</span><h3>Camera and screen</h3><p>Record your camera, or a browser tab, window, or screen with your microphone. Auto light can balance the picture.</p></div>
+    <div class="card"><span class="tag">CLAUDE</span><h3>Built-in assistant</h3><p>Chat about your edit, and use AI tools for voiceovers, captions, meme text, storyboards, and auto-edits.</p></div>
   </div>
-</main>
+</section>
+
+<section id="start" class="reveal-group">
+  <h2>How it works</h2>
+  <p>From raw footage to a finished file, in a few steps.</p>
+  <ol class="steps">
+    <li><b>Import</b> your photos, videos, and audio, or record a new clip.</li>
+    <li><b>Arrange</b> them on the timeline, or start from a template.</li>
+    <li><b>Polish</b> with transitions, looks, animations, and captions.</li>
+    <li><b>Export</b> as MP4 for video, or MP3 and WAV for sound.</li>
+  </ol>
+</section>
+
+<section class="reveal-group">
+  <div class="privacy" id="privacy">
+    <div class="eyebrow">Privacy</div>
+    <h2>Your footage stays on your device</h2>
+    <p style="margin:0 0 16px">Editing, previews, and exports all happen in your browser. The only thing that leaves your computer is a message you send to the Claude assistant or a voice you ask Adam to generate. Those need your own API key, which stays in the page and isn't saved.</p>
+    <div class="tags"><span>No uploads</span><span>No account needed</span><span>Your own API keys</span><span>Works offline for editing</span></div>
+  </div>
+</section>
 
 <footer>Claude Editor is an independent project and is not made or endorsed by Anthropic.</footer>
+<script>
+  // Fade cards and steps in as they scroll into view.
+  const els = document.querySelectorAll('.card, .steps li, .privacy, .reveal-group > .grid, .reveal-group > h2, .reveal-group > p');
+  els.forEach((el, i) => { el.classList.add('reveal'); el.style.transitionDelay = (i % 4) * 80 + 'ms'; });
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold: .15 });
+  els.forEach(el => io.observe(el));
+</script>
 </body>
 </html>
