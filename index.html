@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Claude Editor </title>
+<title>Claude Editor</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22 width=%2232%22 height=%2232%22%3E%0A  %3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23211c17%22/%3E%0A  %3Cg stroke=%22%23d97757%22 stroke-width=%223%22 stroke-linecap=%22round%22%3E%0A    %3Cpath d=%22M16 7.5v17%22/%3E%0A    %3Cpath d=%22M16 7.5v17%22 transform=%22rotate(45 16 16)%22/%3E%0A    %3Cpath d=%22M16 7.5v17%22 transform=%22rotate(90 16 16)%22/%3E%0A    %3Cpath d=%22M16 7.5v17%22 transform=%22rotate(135 16 16)%22/%3E%0A  %3C/g%3E%0A%3C/svg%3E">
 <style>
 :root{
@@ -1974,7 +1974,8 @@ async function exportMp4Fast(draft = false) {
   const codec = await pickVideoCodec(W, H);
   if (!codec) return toast('This browser cannot encode H.264 video. Choose WebM instead.');
   try { await loadScript(MP4_MUXER_URL); }
-  catch (e) { return toast('Could not load the MP4 writer. Check your connection, or export WebM.'); }
+  catch (e) { return toast('Could not load the MP4 writer. Check your internet connection, or export WebM.'); }
+  if (!window.Mp4Muxer) return toast('The MP4 writer loaded but did not start. Try again, or export WebM.');
 
   toast('Mixing audio…');
   let audio = null;
@@ -2045,8 +2046,9 @@ async function exportMp4Fast(draft = false) {
     const took = fmtClock((performance.now() - t0) / 1000);
     toast(job.stopped ? `Stopped early after ${took}. The part rendered so far is saved as MP4` : `Export saved as MP4 in ${took}`);
   } catch (err) {
+    console.error('Export error', err);
     if (err && err.message === 'discarded') toast('Export discarded');
-    else toast('Export failed: ' + (err && err.message ? err.message : err));
+    else toast(`Export failed (${(err && err.name) || 'error'}): ${(err && err.message) || 'no details from the browser'}. Details are in the browser console (F12).`);
   } finally {
     try { vEnc.close(); } catch (e) { /* already closed */ }
     try { aEnc && aEnc.close(); } catch (e) { /* already closed */ }
@@ -2077,7 +2079,8 @@ async function exportMp4V2() {
   const codec = await pickVideoCodec(W, H);
   if (!codec) return toast('This browser cannot encode H.264 video. Choose WebM instead.');
   try { await loadScript(MP4_MUXER_URL); }
-  catch (e) { return toast('Could not load the MP4 writer. Check your connection, or export WebM.'); }
+  catch (e) { return toast('Could not load the MP4 writer. Check your internet connection, or export WebM.'); }
+  if (!window.Mp4Muxer) return toast('The MP4 writer loaded but did not start. Try again, or export WebM.');
 
   toast('Mixing audio…');
   let audio = null;
@@ -2160,8 +2163,9 @@ async function exportMp4V2() {
     downloadBlob(new Blob([muxer.target.buffer], { type: 'video/mp4' }), `${slug(state.project.name)}.mp4`);
     toast(job.stopped ? 'Stopped early. The part so far is saved as MP4' : `Export saved as MP4 (v2)${dropped ? `, ${dropped} frames skipped to keep up` : ''}`);
   } catch (err) {
+    console.error('Export error', err);
     if (err && err.message === 'discarded') toast('Export discarded');
-    else toast('Export failed: ' + (err && err.message ? err.message : err));
+    else toast(`Export failed (${(err && err.name) || 'error'}): ${(err && err.message) || 'no details from the browser'}. Details are in the browser console (F12).`);
   } finally {
     try { vEnc.close(); } catch (e) { /* already closed */ }
     try { aEnc && aEnc.close(); } catch (e) { /* already closed */ }
