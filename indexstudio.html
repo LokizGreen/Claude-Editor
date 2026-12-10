@@ -373,6 +373,24 @@ input[type=color]{width:100%;height:30px;padding:2px;background:#0e0c0a;border:1
 #maskOverlay{position:absolute;inset:0;width:100%;height:100%;z-index:4;cursor:crosshair}
 .mask-hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:5;font:600 11px ui-sans-serif,system-ui,sans-serif;color:#ffe6dc;background:rgba(40,22,16,.85);border:1px solid #6b4636;padding:6px 10px;border-radius:8px;white-space:nowrap}
 
+/* ---- interface polish ---- */
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:99;background:radial-gradient(ellipse at 50% 0%,rgba(255,220,180,.04),transparent 55%)}
+.topbar{box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.panel{box-shadow:inset 0 1px 0 rgba(255,235,210,.03)}
+.sec{background:linear-gradient(180deg,#171410,#110f0c);box-shadow:inset 0 1px 0 rgba(255,235,210,.04),0 6px 16px rgba(0,0,0,.25)}
+.tile{background:linear-gradient(180deg,#1f1b16,#14120e)}
+.tile:hover{border-color:#8a5a44;box-shadow:0 10px 22px rgba(0,0,0,.4),0 0 0 1px rgba(217,119,87,.25)}
+.btn{box-shadow:0 1px 0 rgba(255,235,210,.05) inset,0 2px 6px rgba(0,0,0,.25)}
+.btn:hover{box-shadow:0 1px 0 rgba(255,235,210,.07) inset,0 6px 14px rgba(0,0,0,.35)}
+.btn.primary{background:linear-gradient(180deg,#eea07f,#c8654a 60%,#b85a40);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 8px 20px rgba(217,119,87,.35)}
+.clip.selected{box-shadow:0 0 0 2px #ffd9cc,0 0 22px rgba(217,119,87,.55),0 6px 18px rgba(0,0,0,.4)}
+.clip{transition:box-shadow .2s,filter .2s,transform .15s}
+.clip:hover{transform:translateY(-1px)}
+.preview-shell{box-shadow:0 0 0 1px rgba(255,235,210,.06),0 40px 90px rgba(0,0,0,.65),0 0 80px rgba(217,119,87,.10)}
+.timeline{box-shadow:0 -10px 30px rgba(0,0,0,.3)}
+.tab.active{box-shadow:inset 0 0 0 1px #7a4a36,0 4px 12px rgba(217,119,87,.18)}
+.media-item{box-shadow:0 1px 0 rgba(255,235,210,.03) inset}
+
 /* responsive */
 @media (max-width:1180px){
   .main{grid-template-columns:270px minmax(0,1fr) 270px}
@@ -524,6 +542,17 @@ input[type=color]{width:100%;height:30px;padding:2px;background:#0e0c0a;border:1
           <button class="tile" data-text-preset="caption"><span class="pv" style="background:linear-gradient(135deg,#2a241e,#120f0c);font-size:11px">Caption</span>Caption</button>
           <button class="tile" data-text-preset="credits"><span class="pv" style="background:linear-gradient(135deg,#2a2622,#0a0908);font-size:11px;letter-spacing:.2em">CREDITS</span>Credits</button>
         </div>
+        <div class="pane-title"><span class="eyebrow">More text styles</span></div>
+        <div class="tiles">
+          <button class="tile" data-text-preset="neon"><span class="pv" style="background:#0b0a09;color:#1ef2ff;text-shadow:0 0 8px #ff3ea5;font-weight:900">NEON</span>Neon</button>
+          <button class="tile" data-text-preset="outline"><span class="pv" style="background:#d97757;color:#fff;-webkit-text-stroke:1px #111;font-weight:900">BOLD</span>Bold outline</button>
+          <button class="tile" data-text-preset="typewriter"><span class="pv" style="background:#1a1714;font-family:monospace;font-size:12px">Typing...</span>Typewriter</button>
+          <button class="tile" data-text-preset="sticker"><span class="pv" style="background:#e8b86d;color:#fff;font-weight:900">WOW!</span>Sticker</button>
+          <button class="tile" data-text-preset="bignum"><span class="pv" style="background:#1a1714;color:#e8b86d;font-weight:900;font-size:22px">01</span>Big number</button>
+          <button class="tile" data-text-preset="elegant"><span class="pv" style="background:#1a1714;font-family:Georgia,serif;font-style:italic">Quiet</span>Elegant serif</button>
+          <button class="tile" data-text-preset="gradientText"><span class="pv" style="background:#0b0a09;background-image:linear-gradient(90deg,#d97757,#e8b86d);-webkit-background-clip:text;color:transparent;font-weight:900">GOLD</span>Gradient</button>
+          <button class="tile" data-text-preset="glitchText"><span class="pv" style="background:#0b0a09;color:#fff;text-shadow:-2px 0 #ff3ea5,2px 0 #1ef2ff;font-weight:900">GLITCH</span>Glitch</button>
+        </div>
         <div class="pane-title"><span class="eyebrow">Templates</span></div>
         <input type="text" class="ai-input" id="tplText" placeholder="Your words (optional)">
         <div class="tiles" id="tplGrid"></div>
@@ -567,6 +596,8 @@ input[type=color]{width:100%;height:30px;padding:2px;background:#0e0c0a;border:1
         </div>
         <div class="pane-title"><span class="eyebrow">Effect · selected photo or video</span></div>
         <div class="tiles" id="fxGrid"></div>
+        <div class="pane-title"><span class="eyebrow">Texture · whole frame</span></div>
+        <div class="tiles" id="texGrid"></div>
         <div class="pane-title"><span class="eyebrow">Project finish</span></div>
         <div class="sec">
           <label class="field" style="margin:0 0 10px"><span class="fl"><span>Film grain</span><output data-proj-out="grain">0%</output></span><input type="range" min="0" max="1" step=".01" value="0" data-proj="grain"></label>
@@ -807,6 +838,7 @@ input[type=color]{width:100%;height:30px;padding:2px;background:#0e0c0a;border:1
 
 <input type="file" id="mediaInput" multiple accept="video/*,audio/*,image/*,.mkv,.avi,.wmv,.asf,.flv,.mpg,.mpeg,.ts,.mts,.m2ts,.3gp,.wma,.m4v,.mov" hidden>
 <input type="file" id="projectInput" accept=".claude,.json,application/json" hidden>
+<input type="file" id="autoFiles" multiple accept="video/*,image/*" hidden>
 <input type="file" id="srtInputFile" accept=".srt,text/plain" hidden>
 <div class="toast" id="toast" role="status"></div>
 <div class="modal-back" id="modalBack" hidden>
@@ -876,12 +908,21 @@ const TEXT_PRESETS = {
   lower:   { text: 'Full Name\nRole · Company', fontSize: 50, weight: '700', align: 'left', ypos: .82, box: true, anim: 'rise', duration: 5 },
   caption: { text: 'Caption text here', fontSize: 58, weight: '700', ypos: .9, box: true, anim: 'type', duration: 4 },
   credits: { text: 'Directed by\nYour Name', fontSize: 72, weight: '700', font: 'serif', ypos: .5, anim: 'pop', duration: 6, fadeIn: .6, fadeOut: .6 },
+  neon: { text: 'NEON', fontSize: 150, weight: '900', color: '#1ef2ff', stroke: 6, strokeColor: '#ff3ea5', anim: 'pop', duration: 4, shadow: true },
+  outline: { text: 'BOLD', fontSize: 170, weight: '900', color: '#ffffff', stroke: 14, strokeColor: '#111111', anim: 'pop', duration: 4 },
+  typewriter: { text: 'Typing...', fontSize: 90, weight: '700', font: 'mono', anim: 'type', duration: 4 },
+  sticker: { text: 'WOW!', fontSize: 180, weight: '900', font: 'display', color: '#ffffff', box: true, anim: 'pop', duration: 3 },
+  bignum: { text: '01', fontSize: 280, weight: '900', font: 'display', color: '#e8b86d', anim: 'pop', duration: 3 },
+  gradientText: { text: 'GOLD', fontSize: 170, weight: '900', font: 'display', gradient: true, anim: 'pop', duration: 4 },
+  glitchText: { text: 'GLITCH', fontSize: 170, weight: '900', font: 'display', color: '#ffffff', glitch: 8, anim: 'pop', duration: 4 },
+  elegant: { text: 'Quiet elegance', fontSize: 96, weight: '400', font: 'serif', anim: 'rise', duration: 4.5, fadeIn: .6, fadeOut: .6 },
 };
 const EMOJIS = ['😀','🔥','✨','🎬','🎵','❤️','⭐','🌈','🚀','👏','😂','💡','📸','🌟','🎉','👀','💯','🌙','☀️','🍀','🐶','🦋','🌊','🏔️'];
 const TRANSITIONS = [
   ['none', 'None'], ['fade', 'Fade'], ['slide-left', 'Slide in'], ['slide-right', 'Slide left'],
   ['zoom', 'Zoom'], ['spin', 'Spin'], ['wipe', 'Wipe'], ['flash', 'Flash'],
   ['shrink', 'Shrink'], ['blur', 'Blur in'], ['drop', 'Drop'], ['rise', 'Rise'], ['flip', 'Flip'],
+  ['iris', 'Iris'], ['bounce', 'Bounce'], ['swing', 'Swing'], ['split', 'Split reveal'], ['slide-up', 'Slide up'],
 ];
 const FX = [['none', 'None'], ['glow', 'Glow'], ['pixelate', 'Pixelate'], ['invert', 'Invert'], ['tint', 'Tint'], ['glitch', 'Glitch']];
 // Sound effects are simple filters, so the live preview and the export use the same settings.
@@ -895,8 +936,8 @@ const AUDIO_FX = {
   deep: { type: 'lowshelf', f: 120, g: 7, q: 1, name: 'Deep' },
 };
 const MOTIONS = [['none', 'None'], ['kb-in', 'Zoom in'], ['kb-out', 'Zoom out'], ['pan-left', 'Pan left'], ['pan-right', 'Pan right'], ['push', 'Push in'], ['punch', 'Zoom punch']];
-const TYPE_LABEL = { video: 'Video', image: 'Photo', audio: 'Audio', text: 'Text', solid: 'Solid', gradient: 'Gradient', shape: 'Shape', motion: 'Animation' };
-const TYPE_ICON = { video: 'film', image: 'image', audio: 'music', text: 'text', solid: 'square', gradient: 'gradient', shape: 'circle', motion: 'sparkle' };
+const TYPE_LABEL = { graphic: 'Graphic', video: 'Video', image: 'Photo', audio: 'Audio', text: 'Text', solid: 'Solid', gradient: 'Gradient', shape: 'Shape', motion: 'Animation' };
+const TYPE_ICON = { graphic: 'sparkle', video: 'film', image: 'image', audio: 'music', text: 'text', solid: 'square', gradient: 'gradient', shape: 'circle', motion: 'sparkle' };
 
 /* One whitelist for every editable property. The Inspector, the scripting API and project
    files all go through it, so invalid values are rejected in one place. */
@@ -917,7 +958,8 @@ const SPEC = {
   anim: { t: 'enum', v: ['none', 'rise', 'pop', 'type'] },
   shape: { t: 'enum', v: ['rect', 'circle'] }, w: { t: 'num', min: 1, max: 150 }, h: { t: 'num', min: 1, max: 150 },
   fx: { t: 'enum', v: FX.map(f => f[0]) }, tint: { t: 'color' }, afx: { t: 'enum', v: Object.keys(AUDIO_FX) },
-  reverse: { t: 'bool' }, maskInvert: { t: 'bool' }, maskFeather: { t: 'num', min: 0, max: 30 },
+  animPreset: { t: 'num', min: -1, max: 40 }, gradient: { t: 'bool' }, glitch: { t: 'num', min: 0, max: 30 }, split: { t: 'enum', v: ['letters', 'words'] },
+  key: { t: 'enum', v: ['sparkle', 'burst', 'starburst', 'ring', 'frame', 'arrow'] }, placeholder: { t: 'bool' }, reverse: { t: 'bool' }, maskInvert: { t: 'bool' }, maskFeather: { t: 'num', min: 0, max: 30 },
   inner: { t: 'enum', v: ['text', 'shape', 'media', 'frames'] }, fps: { t: 'num', min: 1, max: 60 }, repeat: { t: 'enum', v: ['once', 'loop', 'pingpong'] },
   cycle: { t: 'num', min: .1, max: 30 }, stagger: { t: 'num', min: 0, max: .5 },
   c1: { t: 'color' }, c2: { t: 'color' }, angle: { t: 'num', min: 0, max: 360 },
@@ -1082,15 +1124,153 @@ function offerRestore() {
        } }]);
 }
 
+/* ================= built-in graphics ================= */
+// Small generated images (SVG) that templates and you can use as layers. No files are downloaded.
+function burstSVG(color, n, outer, inner) {
+  const pts = [];
+  for (let i = 0; i < n * 2; i++) {
+    const r = i % 2 ? inner : outer, a = Math.PI * i / n - Math.PI / 2;
+    pts.push(`${(100 + r * Math.cos(a)).toFixed(1)},${(100 + r * Math.sin(a)).toFixed(1)}`);
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><polygon points="${pts.join(' ')}" fill="${color}"/></svg>`;
+}
+// Graphics drawn straight onto the canvas (no image loading), centred on the frame.
+const GRAPHIC_COLOR = { sparkle: '#ffffff', burst: '#ff3ea5', starburst: '#e8b86d', ring: '#1ef2ff', frame: '#d97757', arrow: '#e8b86d' };
+const GRAPHIC_DRAW = {
+  sparkle(g, r) {
+    g.beginPath();
+    g.moveTo(0, -r);
+    g.quadraticCurveTo(r * .12, -r * .12, r, 0);
+    g.quadraticCurveTo(r * .12, r * .12, 0, r);
+    g.quadraticCurveTo(-r * .12, r * .12, -r, 0);
+    g.quadraticCurveTo(-r * .12, -r * .12, 0, -r);
+    g.closePath();
+    g.fill();
+  },
+  burst(g, r) { polygonStar(g, r, 12, .55); g.fill(); },
+  starburst(g, r) { polygonStar(g, r, 16, .5); g.fill(); },
+  ring(g, r) { g.lineWidth = r * .14; g.beginPath(); g.arc(0, 0, r * .85, 0, Math.PI * 2); g.stroke(); },
+  frame(g, r) { g.lineWidth = r * .08; roundRect(g, -r, -r, r * 2, r * 2, r * .12); g.stroke(); },
+  arrow(g, r) {
+    g.lineWidth = r * .14; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(-r, 0); g.lineTo(r * .8, 0); g.moveTo(r * .2, -r * .5); g.lineTo(r * .8, 0); g.lineTo(r * .2, r * .5); g.stroke();
+  },
+};
+function polygonStar(g, r, n, inner) {
+  g.beginPath();
+  for (let i = 0; i < n * 2; i++) {
+    const rad = i % 2 ? r * inner : r, a = Math.PI * i / n - Math.PI / 2;
+    i ? g.lineTo(Math.cos(a) * rad, Math.sin(a) * rad) : g.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+  }
+  g.closePath();
+}
+function drawGraphic(c, t, W, H) {
+  const draw = GRAPHIC_DRAW[c.key];
+  if (!draw) return;
+  const r = Math.min(W, H) * .42;
+  const pulse = c.key === 'sparkle' ? 1 + .12 * Math.sin(t * 5 + c.start) : 1;
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(pulse, pulse);
+  ctx.fillStyle = c.c1 || GRAPHIC_COLOR[c.key] || '#ffffff';
+  ctx.strokeStyle = ctx.fillStyle;
+  if (c.key === 'sparkle') { ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = r * .25; }
+  draw(ctx, r);
+  ctx.restore();
+}
+const BUILTIN_GRAPHICS = {
+  starburst: { name: 'Starburst', svg: burstSVG('#e8b86d', 16, 92, 46) },
+  burst: { name: 'Burst', svg: burstSVG('#ff3ea5', 12, 95, 60) },
+  sparkle: { name: 'Sparkle', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><path d="M100 10 L120 80 L190 100 L120 120 L100 190 L80 120 L10 100 L80 80 Z" fill="#ffffff"/></svg>' },
+  frame: { name: 'Frame', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect x="12" y="12" width="176" height="176" rx="16" fill="none" stroke="#d97757" stroke-width="10"/></svg>' },
+  ring: { name: 'Ring', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><circle cx="100" cy="100" r="80" fill="none" stroke="#1ef2ff" stroke-width="12"/></svg>' },
+  arrow: { name: 'Arrow', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><path d="M20 100 H160 M110 50 L165 100 L110 150" fill="none" stroke="#e8b86d" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+};
+const builtinIds = {};
+function builtinAsset(key) {
+  if (builtinIds[key] && asset(builtinIds[key])) return builtinIds[key];
+  const g = BUILTIN_GRAPHICS[key];
+  if (!g) return null;
+  const a = registerAsset(new File([g.svg], `${g.name}.svg`, { type: 'image/svg+xml' }), 'image', `Graphic · ${g.name}`);
+  builtinIds[key] = a.id;
+  renderMedia();
+  return a.id;
+}
+
+/* ================= automatic template editing ================= */
+let autoTemplateId = null;
+// Shortens or centres each filled clip so it fits its slot. Waits for video lengths to load.
+function trimFilledToSlots() {
+  const ids = templateFilled.slice();
+  const apply = () => {
+    for (const id of ids) {
+      const c = clip(id), a = c && asset(c.assetId);
+      if (!c || !a || a.type !== 'video' || !(a.duration > 0)) continue;
+      const slot = c.duration;
+      c.duration = Math.min(slot, a.duration);
+      c.sourceOffset = Math.max(0, (a.duration - c.duration) / 2);   // use the middle of longer clips
+    }
+    renderAll();
+  };
+  const started = performance.now();
+  const wait = () => {
+    const ready = ids.every(id => { const a = asset(clip(id)?.assetId); return !a || a.type !== 'video' || a.duration > 0; });
+    if (ready || performance.now() - started > 8000) apply();
+    else setTimeout(wait, 200);
+  };
+  wait();
+}
+// Moves every cut on the video track to the nearest beat of the given tempo.
+function snapCutsToBeat(bpm) {
+  const beat = 60 / bpm;
+  const vis = state.clips.filter(c => c.track === 0 && (c.type === 'video' || c.type === 'image' || c.type === 'solid'))
+    .sort((a, b) => a.start - b.start);
+  let prevEnd = 0;
+  batchEdit(() => {
+    for (const c of vis) {
+      const s0 = Math.max(prevEnd, Math.round(c.start / beat) * beat);
+      const e0 = Math.max(s0 + beat, Math.round((c.start + c.duration) / beat) * beat);
+      c.start = s0;
+      c.duration = e0 - s0;
+      prevEnd = e0;
+    }
+  });
+}
+function openAutoEdit(id) {
+  if (state.exporting) return toast('Finish the export first');
+  autoTemplateId = id;
+  const t = TEMPLATES_LIST.find(x => x.id === id);
+  openModal(`Auto-edit · ${t ? t.name : 'template'}`,
+    '<p class="modal-text">The template is applied, and your clips fill its slots in the order you pick them. Each clip is trimmed to fit its slot. ' +
+    'Enter a BPM to snap the cuts to the beat, or leave 0 for no snapping.</p>' +
+    '<label class="field"><span class="fl">BPM (0 = off)</span><input type="number" id="autoBpm" value="0" min="0" max="240" step="1"></label>' +
+    '<button class="btn primary wide" data-auto-pick><svg class="ic"><use href="#i-upload"/></svg>Choose clips…</button>',
+    [{ label: 'Cancel', run: closeModal }]);
+}
+function runAutoEdit(files) {
+  const id = autoTemplateId;
+  const bpm = Math.max(0, Math.min(240, Number($('#autoBpm')?.value) || 0));
+  closeModal();
+  if (!id) return;
+  useTemplate(id);
+  const made = importFiles(files, false).filter(a => a.type !== 'audio');
+  trimFilledToSlots();
+  if (bpm > 0) setTimeout(() => snapCutsToBeat(bpm), 400);
+  const left = templateSlots.length;
+  toast(`Auto-edit: ${made.length} clip${made.length === 1 ? '' : 's'} placed${left ? `, ${left} slot${left === 1 ? '' : 's'} still empty` : ''}`);
+}
+
 /* ================= templates ================= */
 // A template is a finished edit with empty slots. Each slot takes the next photo or video you import.
 let templateSlots = [];   // ids of empty slot clips, in order
+let templateFilled = [];  // ids of slot clips that now hold footage
 const TEMPLATES_LIST = [{
   id: 'vertical-highlight',
   name: 'Template 1 · Vertical highlight',
   desc: '9:16, three clips, a title, a caption and an end card. 9 seconds.',
   aspect: '9:16',
   steps: (title) => [
+    { kind: 'graphic', key: 'ring', start: 0, duration: 9, scale: .9, inAnim: 'fade', inDur: .5 },
     { kind: 'slot', n: 1, start: 0, duration: 3, inAnim: 'blur', inDur: .6 },
     { kind: 'slot', n: 2, start: 3, duration: 3, inAnim: 'zoom', inDur: .4 },
     { kind: 'slot', n: 3, start: 6, duration: 3, inAnim: 'shrink', inDur: .4 },
@@ -1104,6 +1284,7 @@ const TEMPLATES_LIST = [{
   desc: '9:16, three quick clips with a bold hook and a caption. 9 seconds.',
   aspect: '9:16',
   steps: (title) => [
+    { kind: 'graphic', key: 'sparkle', start: 0, duration: 9, scale: .9, inAnim: 'fade', inDur: .5 },
     { kind: 'slot', n: 1, start: 0, duration: 3, inAnim: 'zoom', inDur: .3 },
     { kind: 'slot', n: 2, start: 3, duration: 3, inAnim: 'zoom', inDur: .3 },
     { kind: 'slot', n: 3, start: 6, duration: 3, inAnim: 'zoom', inDur: .3 },
@@ -1116,6 +1297,7 @@ const TEMPLATES_LIST = [{
   desc: '9:16, two clips, a title and a subscribe end card. 10 seconds.',
   aspect: '9:16',
   steps: (title) => [
+    { kind: 'graphic', key: 'starburst', start: 0, duration: 10, scale: .9, inAnim: 'fade', inDur: .5 },
     { kind: 'slot', n: 1, start: 0, duration: 5, inAnim: 'fade', inDur: .4 },
     { kind: 'slot', n: 2, start: 5, duration: 5, inAnim: 'slide-left', inDur: .4 },
     { kind: 'text', start: 0, duration: 2.5, text: title, fontSize: 120, weight: '900', ypos: .3, anim: 'rise' },
@@ -1128,6 +1310,7 @@ const TEMPLATES_LIST = [{
   desc: '16:9, a title intro, one clip, and an outro card. 10 seconds.',
   aspect: '16:9',
   steps: (title) => [
+    { kind: 'graphic', key: 'frame', start: 0, duration: 10, scale: .9, inAnim: 'fade', inDur: .5 },
     { kind: 'gradient', start: 0, duration: 3, c1: '#211c17', c2: '#7a4a36' },
     { kind: 'text', start: .4, duration: 2.6, text: title, fontSize: 150, weight: '900', font: 'serif', anim: 'rise' },
     { kind: 'slot', n: 1, start: 3, duration: 5, inAnim: 'blur', inDur: .6 },
@@ -1140,12 +1323,14 @@ const TEMPLATES_LIST = [{
   desc: '16:9, five photos, each shown for 2.5 seconds with a fade. 12.5 seconds.',
   aspect: '16:9',
   steps: (title) => [
+    { kind: 'graphic', key: 'frame', start: 0, duration: 12.5, scale: .9, inAnim: 'fade', inDur: .5 },
     ...[1, 2, 3, 4, 5].map(n => ({ kind: 'slot', n, start: (n - 1) * 2.5, duration: 2.5, inAnim: 'fade', inDur: .5 })),
     { kind: 'text', start: 0, duration: 2, text: title, fontSize: 110, weight: '800', anim: 'rise', box: true, ypos: .85 },
   ],
 }, {
   id: 'anime', name: 'Anime', desc: '16:9, two clips in an anime look with a bold title. 8 seconds.', aspect: '16:9',
   steps: (title) => [
+    { kind: 'graphic', key: 'starburst', start: 0, duration: 8, scale: .9, inAnim: 'fade', inDur: .5 },
     { kind: 'gradient', start: 0, duration: 8, c1: '#7ed6ff', c2: '#ff8fb1' },
     { kind: 'slot', n: 1, start: 0, duration: 4, look: 'anime', inAnim: 'zoom', inDur: .4 },
     { kind: 'slot', n: 2, start: 4, duration: 4, look: 'anime', inAnim: 'slide-left', inDur: .4 },
@@ -1154,6 +1339,7 @@ const TEMPLATES_LIST = [{
 }, {
   id: 'cyberpunk', name: 'Cyberpunk', desc: '16:9, neon clips with a glitching title. 8 seconds.', aspect: '16:9',
   steps: (title) => [
+    { kind: 'graphic', key: 'ring', start: 0, duration: 8, scale: .9, inAnim: 'fade', inDur: .5 },
     { kind: 'slot', n: 1, start: 0, duration: 4, look: 'cyberpunk', inAnim: 'flash', inDur: .3 },
     { kind: 'slot', n: 2, start: 4, duration: 4, look: 'cyberpunk', inAnim: 'shrink', inDur: .4 },
     { kind: 'text', start: .3, duration: 3, text: title, fontSize: 130, weight: '900', font: 'display', color: '#1ef2ff', anim: 'type', stroke: 6, strokeColor: '#ff3ea5' },
@@ -1161,6 +1347,7 @@ const TEMPLATES_LIST = [{
 }, {
   id: 'horror', name: 'Horror', desc: '16:9, dark clips, a flicker and a creepy line of text. 9 seconds.', aspect: '16:9',
   steps: (title) => [
+    { kind: 'graphic', key: 'frame', start: 0, duration: 9, scale: .9, inAnim: 'fade', inDur: .5 },
     { kind: 'gradient', start: 0, duration: 9, c1: '#050505', c2: '#1a0a0a' },
     { kind: 'slot', n: 1, start: 0, duration: 4.5, look: 'horror', inAnim: 'fade', inDur: 1 },
     { kind: 'slot', n: 2, start: 4.5, duration: 4.5, look: 'horror', inAnim: 'blur', inDur: .8 },
@@ -1169,6 +1356,7 @@ const TEMPLATES_LIST = [{
 }, {
   id: 'gaming-montage', name: 'Gaming montage', desc: '9:16, six fast clips with a punchy title. 9 seconds.', aspect: '9:16',
   steps: (title) => [
+    { kind: 'graphic', key: 'burst', start: 0, duration: 9, scale: .9, inAnim: 'fade', inDur: .5 },
     ...[1, 2, 3, 4, 5, 6].map(n => ({ kind: 'slot', n, start: (n - 1) * 1.5, duration: 1.5, look: 'vivid', inAnim: 'flash', inDur: .2 })),
     { kind: 'text', start: 0, duration: 2, text: title, fontSize: 130, weight: '900', ypos: .3, stroke: 10, strokeColor: '#000000', anim: 'pop' },
     { kind: 'text', start: 6.5, duration: 2.5, text: 'Montage', fontSize: 80, weight: '900', ypos: .86, box: true, anim: 'pop' },
@@ -1179,6 +1367,7 @@ const TEMPLATES_LIST = [{
   desc: '16:9, a title, six clips with chapter cards, and an end card. 59 seconds.',
   aspect: '16:9',
   steps: (title) => [
+    { kind: 'graphic', key: 'frame', start: 0, duration: 59, scale: .9, inAnim: 'fade', inDur: .5 },
     { kind: 'gradient', start: 0, duration: 4, c1: '#211c17', c2: '#7a4a36' },
     { kind: 'text', start: .4, duration: 3.4, text: title, fontSize: 120, weight: '900', font: 'serif', anim: 'rise' },
     { kind: 'slot', n: 1, start: 4, duration: 8, inAnim: 'fade', inDur: .5, look: 'cinema' },
@@ -1193,18 +1382,221 @@ const TEMPLATES_LIST = [{
     { kind: 'gradient', start: 52, duration: 7, c1: '#211c17', c2: '#7a4a36' },
     { kind: 'text', start: 52.5, duration: 6, text: 'Thank you for watching', fontSize: 84, weight: '800', anim: 'pop' },
   ],
+}, {
+  id: 'doc-30',
+  name: 'Short documentary · 30 sec',
+  desc: '16:9, a title, three clips with chapter cards, and an end card. 30 seconds.',
+  aspect: '16:9',
+  steps: (title) => [
+    { kind: 'graphic', key: 'frame', start: 0, duration: 30, scale: .9, inAnim: 'fade', inDur: .5 },
+    { kind: 'gradient', start: 0, duration: 3, c1: '#211c17', c2: '#7a4a36' },
+    { kind: 'text', start: .3, duration: 2.5, text: title, fontSize: 110, weight: '900', font: 'serif', anim: 'rise' },
+    { kind: 'slot', n: 1, start: 3, duration: 7, inAnim: 'fade', inDur: .5, look: 'cinema' },
+    { kind: 'text', start: 3.5, duration: 2.5, text: 'Chapter 1', fontSize: 40, weight: '800', box: true, ypos: .86, anim: 'rise' },
+    { kind: 'slot', n: 2, start: 10, duration: 7, inAnim: 'fade', inDur: .5, look: 'cinema' },
+    { kind: 'slot', n: 3, start: 17, duration: 7, inAnim: 'fade', inDur: .5, look: 'cinema' },
+    { kind: 'text', start: 17.5, duration: 2.5, text: 'Chapter 2', fontSize: 40, weight: '800', box: true, ypos: .86, anim: 'rise' },
+    { kind: 'gradient', start: 24, duration: 6, c1: '#211c17', c2: '#7a4a36' },
+    { kind: 'text', start: 24.4, duration: 5.4, text: 'Thank you for watching', fontSize: 70, weight: '800', anim: 'pop' },
+  ],
+}, {
+  id: 'doc-graphic',
+  name: 'Documentary with frame',
+  desc: '16:9, a framed title, three clips with chapter cards and an arrow. 20 seconds.',
+  aspect: '16:9',
+  steps: (title) => [
+    { kind: 'gradient', start: 0, duration: 3, c1: '#211c17', c2: '#7a4a36' },
+    { kind: 'text', start: .3, duration: 2.6, text: title, fontSize: 110, weight: '900', font: 'serif', anim: 'rise' },
+    { kind: 'graphic', key: 'frame', start: 0, duration: 20, scale: .9, inAnim: 'fade', inDur: .6 },
+    { kind: 'slot', n: 1, start: 3, duration: 6, inAnim: 'fade', inDur: .5, look: 'cinema' },
+    { kind: 'text', start: 3.4, duration: 2.4, text: 'Chapter 1', fontSize: 44, weight: '800', box: true, ypos: .86, anim: 'rise' },
+    { kind: 'slot', n: 2, start: 9, duration: 6, inAnim: 'fade', inDur: .5, look: 'cinema' },
+    { kind: 'slot', n: 3, start: 15, duration: 5, inAnim: 'fade', inDur: .5, look: 'cinema' },
+    { kind: 'text', start: 9.4, duration: 2.4, text: 'Chapter 2', fontSize: 44, weight: '800', box: true, ypos: .86, anim: 'rise' },
+    { kind: 'graphic', key: 'arrow', start: 18, duration: 2, scale: .35, px: 30, py: 30, inAnim: 'slide-left', inDur: .4 },
+  ],
+}, {
+  id: 'game-burst',
+  name: 'Game burst (9:16)',
+  desc: '9:16, a starburst behind three fast clips and a glitching title. 9 seconds.',
+  aspect: '9:16',
+  steps: (title) => [
+    { kind: 'gradient', start: 0, duration: 9, c1: '#211c17', c2: '#5a1f3d' },
+    { kind: 'graphic', key: 'burst', start: 0, duration: 9, scale: .9, inAnim: 'zoom', inDur: .4 },
+    { kind: 'graphic', key: 'sparkle', start: .5, duration: 8, scale: .25, px: 28, py: -24, inAnim: 'fade', inDur: .3 },
+    { kind: 'slot', n: 1, start: 0, duration: 3, look: 'vivid', inAnim: 'flash', inDur: .3 },
+    { kind: 'slot', n: 2, start: 3, duration: 3, look: 'vivid', inAnim: 'flash', inDur: .3 },
+    { kind: 'slot', n: 3, start: 6, duration: 3, look: 'vivid', inAnim: 'flash', inDur: .3 },
+    { kind: 'text', start: .2, duration: 2.5, text: title, fontSize: 140, weight: '900', ypos: .3, stroke: 10, strokeColor: '#000000', anim: 'pop', gradient: true, glitch: 4 },
+  ],
+}, {
+  id: 'word-reveal',
+  name: 'Word reveal',
+  desc: '16:9, a big gradient title with a glitch edge over a ring. 6 seconds.',
+  aspect: '16:9',
+  steps: (title) => [
+    { kind: 'gradient', start: 0, duration: 6, c1: '#0f0e0c', c2: '#1b1f2e' },
+    { kind: 'graphic', key: 'ring', start: 0, duration: 6, scale: .7, inAnim: 'zoom', inDur: .6 },
+    { kind: 'text', start: .2, duration: 5.6, text: title, fontSize: 150, weight: '900', anim: 'rise', gradient: true, glitch: 6 },
+  ],
+}, {
+  id: 'about-me-10',
+  name: 'About me · 10 min documentary',
+  desc: '16:9, a title, eight chapters of about 70 seconds each with chapter cards, and an end card. 10 minutes.',
+  aspect: '16:9',
+  steps: (title) => {
+    const out = [
+      { kind: 'gradient', start: 0, duration: 6, c1: '#211c17', c2: '#7a4a36' },
+      { kind: 'text', start: .4, duration: 5, text: title, fontSize: 120, weight: '900', font: 'serif', anim: 'rise' },
+      { kind: 'graphic', key: 'frame', start: 0, duration: 600, scale: .9, inAnim: 'fade', inDur: .6 },
+    ];
+    for (let i = 0; i < 8; i++) {
+      const s0 = 6 + i * 70;
+      out.push({ kind: 'slot', n: i + 1, start: s0, duration: 70, inAnim: 'fade', inDur: .8, look: 'cinema' });
+      out.push({ kind: 'text', start: s0 + .5, duration: 4, text: `Chapter ${i + 1}`, fontSize: 44, weight: '800', box: true, ypos: .86, anim: 'rise' });
+    }
+    for (let i = 0; i < 8; i++) {
+      const s0 = 6 + i * 70;
+      out.push({ kind: 'shape', start: s0, duration: 70, w: 50, h: 1.2, py: 32, c1: '#d97757', inAnim: 'slide-left', inDur: .4 });
+      out.push({ kind: 'anim', text: `Question ${i + 1}?`, preset: 'Slide in', start: s0 + 1, duration: 5, fontSize: 64, weight: '800', ypos: .2 });
+      out.push({ kind: 'anim', text: `Fact ${i + 1}: add yours`, preset: 'Drift and fade', start: s0 + 30, duration: 6, fontSize: 52, weight: '700', ypos: .16 });
+      out.push({ kind: 'graphic', key: i % 2 ? 'ring' : 'sparkle', start: s0 + 12, duration: 6, scale: .25, px: i % 2 ? -30 : 30, py: -25, inAnim: 'zoom', inDur: .4 });
+    }
+    out.push({ kind: 'gradient', start: 566, duration: 34, c1: '#211c17', c2: '#7a4a36' });
+    out.push({ kind: 'text', start: 568, duration: 30, text: 'Thank you for watching', fontSize: 84, weight: '800', anim: 'pop' });
+    return out;
+  },
 }];
 const TEMPLATE_LOOK = 'cinema';
+const MUSIC_LOOP = 8;   // seconds in the generated music loop
+function synthSound(kind) {
+  const sr = 44100, dur = kind === 'beat' ? MUSIC_LOOP : kind === 'whoosh' ? 1.2 : .3, n = Math.floor(sr * dur);
+  const L = new Float32Array(n), R = new Float32Array(n);
+  let lp = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    let v = 0;
+    if (kind === 'beat') {
+      const beat = 60 / 120, bt = t % beat;
+      if (bt < .25) v += Math.sin(2 * Math.PI * (60 * Math.exp(-bt * 12) + 40) * bt) * Math.exp(-bt * 9) * .9;   // kick
+      const ht = t % (beat / 2);
+      if (ht < .04) v += (Math.random() * 2 - 1) * Math.exp(-ht * 90) * .25;                                     // hi-hat
+      const f = [220, 277.18, 329.63, 220][Math.floor(t / 2) % 4];
+      v += .12 * Math.sin(2 * Math.PI * f * t) * (.6 + .4 * Math.sin(t * 2));                                    // pad
+    } else if (kind === 'whoosh') {
+      const a = .02 + .38 * (t / dur);
+      lp += a * ((Math.random() * 2 - 1) - lp);
+      v = lp * Math.sin(Math.PI * t / dur) * .9;
+    } else {
+      v = Math.sin(2 * Math.PI * 880 * t) * Math.exp(-t * 30) * .8;
+    }
+    L[i] = R[i] = Math.max(-1, Math.min(1, v * .8));
+  }
+  return encodeWav({ numberOfChannels: 2, sampleRate: sr, length: n, getChannelData: i => (i ? R : L) });
+}
+const builtinSoundIds = {};
+function builtinSound(kind) {
+  if (builtinSoundIds[kind] && asset(builtinSoundIds[kind])) return builtinSoundIds[kind];
+  const a = registerAsset(new File([synthSound(kind)], `Built-in ${kind}.wav`, { type: 'audio/wav' }), 'audio', `Sound · ${kind}`);
+  builtinSoundIds[kind] = a.id;
+  renderMedia();
+  return a.id;
+}
+function presetFor(anim) {
+  return { pop: 'Pop in', rise: 'Drift and fade', type: 'Typewriter', none: 'Slide in' }[anim] || 'Pop in';
+}
+// Tops up each template to its target number of layers: 40 colour bars and 30 each of questions, facts and graphics.
+// Missing layers are spread across the template's length.
+function fillToTargets(out, end) {
+  const count = fn => out.filter(fn).length;
+  const need = [
+    { n: 40 - count(st => st.kind === 'shape'), make: k => ({ kind: 'shape', w: 50, h: 1.2, py: [-30, -10, 10, 30][k % 4],
+        c1: ['#d97757', '#e8b86d', '#ff3ea5', '#1ef2ff'][k % 4], inAnim: 'slide-left', inDur: .3, dur: 2.5 }) },
+    { n: 30 - count(st => st.kind === 'anim' && /^Question/.test(st.text)), make: k => ({ kind: 'anim', text: `Question ${k + 1}?`,
+        preset: 'Slide in', fontSize: 60, weight: '800', ypos: [.2, .3, .7][k % 3], dur: 3 }) },
+    { n: 30 - count(st => st.kind === 'anim' && /^Fact/.test(st.text)), make: k => ({ kind: 'anim', text: `Fact ${k + 1}: add yours`,
+        preset: 'Drift and fade', fontSize: 48, weight: '700', ypos: [.15, .4, .6][k % 3], dur: 3 }) },
+    { n: 30 - count(st => st.kind === 'graphic'), make: k => ({ kind: 'graphic', key: ['sparkle', 'ring', 'arrow', 'burst', 'starburst', 'frame'][k % 6],
+        scale: .2, px: [-35, 0, 35][k % 3], py: [-25, 25][k % 2], inAnim: 'zoom', inDur: .3, dur: 3 }) },
+  ];
+  for (const { n, make } of need) {
+    for (let k = 0; k < Math.max(0, n); k++) {
+      const { dur, ...rest } = make(k);
+      const start = (k + .5) / n * Math.max(0, end - 3);
+      out.push({ ...rest, start, duration: Math.min(dur, Math.max(.5, end - start)) });
+    }
+  }
+}
+// Upgrades any template's steps: animated titles, a music bed and whooshes at each clip change.
+const TEMPLATE_EXTRA_SECONDS = 10;
+function upgradeSteps(steps) {
+  const out = [];
+  const end0 = Math.max(0, ...steps.map(st => (st.start || 0) + (st.duration || 0)));
+  // Lengthen whatever ends the template (end card, last clip, background) so the whole template is 10 seconds longer.
+  steps = steps.map(st => (st.start || 0) + (st.duration || 0) >= end0 - 1e-6
+    ? { ...st, duration: st.duration + TEMPLATE_EXTRA_SECONDS } : st);
+  const end = end0 + TEMPLATE_EXTRA_SECONDS;
+  for (const st of steps) {
+    const plain = st.kind === 'text' && !st.box && !st.gradient && !st.glitch;
+    if (plain) {
+      out.push({ kind: 'anim', text: st.text, preset: presetFor(st.anim), start: st.start, duration: st.duration,
+                 fontSize: st.fontSize, weight: st.weight, font: st.font, color: st.color, ypos: st.ypos ?? .5 });
+      continue;
+    }
+    out.push(st);
+    if (st.kind === 'slot') out.push({ kind: 'whoosh', start: st.start, volume: .7 });
+  }
+  fillToTargets(out, end);
+  out.push({ kind: 'music', start: 0, duration: end, volume: .45 });
+  return out;
+}
+for (const t of TEMPLATES_LIST) {
+  const base = t.steps;
+  t.steps = (title) => upgradeSteps(base(title));
+}
 function templateStepLabel(step) {
   if (step.kind === 'slot') return `Clip ${step.n}: your photo or video (empty slot)`;
   if (step.kind === 'text') return `Text: "${step.text}"`;
+  if (step.kind === 'graphic') return `Graphic: ${BUILTIN_GRAPHICS[step.key]?.name || step.key}`;
+  if (step.kind === 'anim') return `Animated text (${step.preset}): "${step.text}"`;
+  if (step.kind === 'music') return 'Music bed (loops on A1)';
+  if (step.kind === 'shape') return 'Colour bar';
+  if (step.kind === 'whoosh') return 'Whoosh sound';
   return 'Colour background';
+}
+// Some steps make several clips (a music loop repeats), so this returns a list.
+function templateClips(step) {
+  if (step.kind === 'music') {
+    const id = builtinSound('beat'), out = [];
+    for (let t = step.start; t < step.start + step.duration - .01; t += MUSIC_LOOP) {
+      out.push(makeClip({ type: 'audio', track: 2, assetId: id, start: t, duration: Math.min(MUSIC_LOOP, step.start + step.duration - t),
+        volume: step.volume ?? .5, name: 'Music bed' }));
+    }
+    return out;
+  }
+  if (step.kind === 'shape') return [makeClip({ type: 'shape', track: 1, shape: step.shape || 'rect', w: step.w ?? 50,
+    h: step.h ?? 1.2, py: step.py ?? 0, c1: step.c1 || '#d97757', start: step.start, duration: step.duration,
+    inAnim: step.inAnim || 'none', inDur: step.inDur || 0, name: 'Colour bar' })];
+  if (step.kind === 'whoosh') return [makeClip({ type: 'audio', track: 2, assetId: builtinSound('whoosh'), start: step.start,
+    duration: 1.2, volume: step.volume ?? .7, name: 'Whoosh' })];
+  if (step.kind === 'anim') {
+    const p = MOTION_PRESETS.find(m => m.name === step.preset) || MOTION_PRESETS[0];
+    return [makeClip({ type: 'motion', inner: 'text', track: 1, start: step.start, duration: step.duration, text: step.text,
+      color: step.color || '#f4efe7', fontSize: step.fontSize || 120, weight: step.weight || '900', font: step.font || 'sans',
+      ypos: step.ypos ?? .5, keys: sanitizeKeys(p.keys), repeat: p.repeat || 'once', cycle: p.cycle || step.duration,
+      stagger: step.stagger ?? p.stagger ?? 0, split: 'words', name: step.text.slice(0, 30) })];
+  }
+  return [templateClip(step)];
 }
 function templateClip(step) {
   const base = { start: step.start, duration: step.duration, track: 1 };
-  if (step.kind === 'slot') return makeClip({ ...base, type: 'solid', track: 0, c1: '#2a241e',
+  if (step.kind === 'slot') return makeClip({ ...base, type: 'solid', track: 0, c1: '#2a241e', placeholder: true,
     name: `Slot ${step.n} · empty`, look: step.look || TEMPLATE_LOOK, inAnim: step.inAnim, inDur: step.inDur, fadeOut: .3 });
+  if (step.kind === 'graphic') return makeClip({ start: step.start, duration: step.duration, track: 1, type: 'graphic',
+    key: step.key, c1: GRAPHIC_COLOR[step.key], scale: step.scale ?? 1, px: step.px ?? 0, py: step.py ?? 0,
+    inAnim: step.inAnim || 'none', inDur: step.inDur || 0, name: BUILTIN_GRAPHICS[step.key]?.name || 'Graphic' });
   if (step.kind === 'text') return makeClip({ ...base, type: 'text', text: step.text, fontSize: step.fontSize,
+    gradient: !!step.gradient, glitch: step.glitch || 0, c1: step.c1 || '#d97757', c2: step.c2 || '#e8b86d',
     weight: step.weight, font: step.font, anim: step.anim, ypos: step.ypos, box: !!step.box, shadow: !step.box });
   return makeClip({ ...base, type: 'gradient', c1: step.c1, c2: step.c2 });
 }
@@ -1212,7 +1604,7 @@ function openTemplates() {
   if (state.exporting) return toast('Finish the export first');
   const rows = TEMPLATES_LIST.map(t => `<div class="sec" style="margin-bottom:10px">
       <h4>${esc(t.name)}</h4><p class="modal-text" style="margin:0 0 8px">${esc(t.desc)}</p>
-      <div class="actions"><button class="btn sm" data-tpl-show="${t.id}">Show edit</button>
+      <div class="actions"><button class="btn sm" data-tpl-auto="${t.id}">Auto-edit with my clips</button><button class="btn sm" data-tpl-show="${t.id}">Show edit</button>
       <button class="btn sm primary" data-tpl-use="${t.id}">Use template</button></div></div>`).join('');
   openModal('Templates', rows, [{ label: 'Close', run: closeModal }]);
 }
@@ -1241,11 +1633,13 @@ function useTemplate(id) {
   state.time = 0;
   setAspect(t.aspect);
   templateSlots = [];
+  templateFilled = [];
   batchEdit(() => {
     for (const step of t.steps('YOUR TITLE')) {
-      const c = templateClip(step);
-      state.clips.push(c);
-      if (step.kind === 'slot') templateSlots.push(c.id);
+      for (const c of templateClips(step)) {
+        state.clips.push(c);
+        if (step.kind === 'slot') templateSlots.push(c.id);
+      }
     }
   });
   renderAll();
@@ -1261,6 +1655,8 @@ function fillTemplateSlots(assets) {
     c.assetId = a.id;
     c.name = a.name;
     c.sourceOffset = 0;
+    c.placeholder = false;
+    templateFilled.push(c.id);
   }
   if (!templateSlots.length) return;
   if (assets.length) toast(`${templateSlots.length} empty slot${templateSlots.length === 1 ? '' : 's'} left to fill`);
@@ -1341,8 +1737,16 @@ function gradientFill(c) {
 }
 
 /* Entry transitions run for inDur seconds at the start of a clip. */
+// Standard bounce curve, used for the Bounce transition.
+function bounceOut(p) {
+  const n = 7.5625, d = 2.75;
+  if (p < 1 / d) return n * p * p;
+  if (p < 2 / d) return n * (p -= 1.5 / d) * p + .75;
+  if (p < 2.5 / d) return n * (p -= 2.25 / d) * p + .9375;
+  return n * (p -= 2.625 / d) * p + .984375;
+}
 function entryState(c, t, W) {
-  const r = { alpha: 1, dx: 0, dy: 0, s: 1, rot: 0, wipe: 1, flash: 0, sx: 1, blur: 0 };
+  const r = { alpha: 1, dx: 0, dy: 0, s: 1, rot: 0, wipe: 1, flash: 0, sx: 1, blur: 0, iris: 1, split: 1 };
   if (c.inAnim === 'none' || !(c.inDur > 0)) return r;
   const p = clamp((t - c.start) / c.inDur, 0, 1);
   const e = 1 - (1 - p) ** 3, inv = 1 - e;
@@ -1359,6 +1763,11 @@ function entryState(c, t, W) {
     case 'drop': r.dy = -inv * canvas.height * .5; r.alpha = e; break;
     case 'rise': r.dy = inv * canvas.height * .3; r.alpha = e; break;
     case 'flip': r.sx = Math.max(.02, e); break;
+    case 'iris': r.iris = e; break;
+    case 'split': r.split = e; break;
+    case 'bounce': r.dy = -(1 - bounceOut(p)) * canvas.height * .35; r.alpha = e; break;
+    case 'swing': r.rot = Math.sin(p * Math.PI * 3) * (1 - p) * .5; r.alpha = e; break;
+    case 'slide-up': r.dy = inv * canvas.height * .4; r.alpha = e; break;
   }
   return r;
 }
@@ -1372,6 +1781,12 @@ function motionState(m, q) {
     case 'punch': return { s: 1 + .15 * Math.sin(q * Math.PI), dx: 0, dy: 0 };
   }
   return { s: 1, dx: 0, dy: 0 };
+}
+function textGradient(lx, widest, c) {
+  const g = ctx.createLinearGradient(lx, 0, lx + widest, 0);
+  g.addColorStop(0, c.c1 || '#d97757');
+  g.addColorStop(1, c.c2 || '#e8b86d');
+  return g;
 }
 function drawText(c, t) {
   const W = canvas.width, H = canvas.height;
@@ -1394,7 +1809,8 @@ function drawText(c, t) {
     roundRect(ctx, bx, cy - bh / 2, widest + pad * 2, bh, size * .22);
     ctx.fill();
   }
-  ctx.fillStyle = c.color || '#ffffff';
+  const lx = c.align === 'left' ? ax : c.align === 'right' ? ax - widest : ax - widest / 2;
+  ctx.fillStyle = c.gradient ? textGradient(lx, widest, c) : (c.color || '#ffffff');
   if (c.shadow) { ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = size * .25; ctx.shadowOffsetY = size * .05; }
   let budget = c.anim === 'type' ? Math.floor(lines.join('').length * clamp(local / 1.4, 0, 1)) : Infinity;
   const y0 = cy - (lines.length - 1) * lh / 2;
@@ -1408,13 +1824,30 @@ function drawText(c, t) {
       ctx.lineJoin = 'round';
       ctx.strokeText(shown, ax, y);
     }
+    if (c.glitch > 0) {
+      ctx.save();
+      ctx.globalAlpha = .75;
+      ctx.fillStyle = '#ff3ea5';
+      ctx.fillText(shown, ax - c.glitch, y);
+      ctx.fillStyle = '#1ef2ff';
+      ctx.fillText(shown, ax + c.glitch, y);
+      ctx.restore();
+      ctx.fillStyle = c.gradient ? textGradient(lx, widest, c) : (c.color || '#ffffff');
+    }
     ctx.fillText(shown, ax, y);
   });
 }
 function drawClip(c, t) {
+  if (c.placeholder) return;   // empty template slots show nothing in the picture
   if (c.type === 'motion') {
-    if (c.inner === 'text' && c.stagger > 0) return drawLetters(c, t);
+    if (c.inner === 'text' && (c.stagger > 0 || c.split === 'words')) return drawLetters(c, t);
     return drawClip(motionProps(c, t), t);
+  }
+  if (!c.keyed && (c.type === 'video' || c.type === 'image') && Array.isArray(c.keys) && c.keys.length >= 2) {
+    // Photos and videos can follow keyframes: position, scale, turn and opacity change over the clip.
+    const k = keyAt(c.keys, clamp((t - c.start) / Math.max(.01, c.duration), 0, 1));
+    return drawClip({ ...c, keyed: true, px: (c.px || 0) + k.x, py: (c.py || 0) + k.y, scale: (c.scale ?? 1) * k.s,
+                      rotation: (c.rotation || 0) + k.r, opacity: (c.opacity ?? 1) * k.o }, t);
   }
   const W = canvas.width, H = canvas.height;
   const en = entryState(c, t, W);
@@ -1424,6 +1857,8 @@ function drawClip(c, t) {
   ctx.save();
   ctx.globalAlpha = clamp(c.opacity ?? 1, 0, 1) * fadeFactor(c, t) * en.alpha;
   if (en.wipe < 1) { ctx.beginPath(); ctx.rect(0, 0, W * en.wipe, H); ctx.clip(); }
+  if (en.iris < 1) { ctx.beginPath(); ctx.arc(W / 2, H / 2, en.iris * Math.hypot(W, H) / 2, 0, Math.PI * 2); ctx.clip(); }
+  if (en.split < 1) { ctx.beginPath(); ctx.rect(W / 2 - W * en.split / 2, 0, W * en.split, H); ctx.clip(); }
   // Everything is drawn around the canvas centre, so position, rotation, scale and flip
   // behave the same for every clip type.
   const base = (c.scale ?? 1) * en.s * mo.s;
@@ -1441,6 +1876,8 @@ function drawClip(c, t) {
   } else if (c.type === 'gradient') {
     ctx.fillStyle = gradientFill(c);
     ctx.fillRect(0, 0, W, H);
+  } else if (c.type === 'graphic') {
+    drawGraphic(c, t, W, H);
   } else if (c.type === 'shape') {
     ctx.filter = blurPx > 0 ? `blur(${blurPx}px)` : 'none';
     ctx.fillStyle = c.c1;
@@ -1521,7 +1958,55 @@ function applyClipFx(c, src, x, y, w, h) {
   }
   ctx.restore();
 }
+// Whole-frame textures, drawn with cached tiles so they stay fast in exports.
+const TEXTURES = [['none', 'None'], ['leak', 'Light leak'], ['vhs', 'VHS lines'], ['halftone', 'Halftone'], ['paper', 'Paper']];
+const textureTiles = {};
+function textureTile(kind) {
+  if (textureTiles[kind]) return textureTiles[kind];
+  const c = document.createElement('canvas');
+  c.width = c.height = kind === 'halftone' ? 12 : 64;
+  const g = c.getContext('2d');
+  if (kind === 'vhs') {
+    g.fillStyle = 'rgba(0,0,0,.7)';
+    for (let y = 0; y < 64; y += 4) g.fillRect(0, y, 64, 2);
+  } else if (kind === 'halftone') {
+    g.fillStyle = '#000';
+    g.beginPath();
+    g.arc(6, 6, 3, 0, Math.PI * 2);
+    g.fill();
+  } else if (kind === 'paper') {
+    const img = g.createImageData(64, 64);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = 170 + Math.random() * 60;
+      img.data[i] = v; img.data[i + 1] = v * .9; img.data[i + 2] = v * .72; img.data[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+  }
+  return (textureTiles[kind] = ctx.createPattern(c, 'repeat'));
+}
+function drawTexture(W, H) {
+  const tx = state.project.texture;
+  if (!tx || tx === 'none') return;
+  ctx.save();
+  if (tx === 'leak') {
+    const p = (state.time * .25) % 1;
+    const cx = W * (.12 + .18 * Math.sin(p * Math.PI * 2));
+    const g = ctx.createRadialGradient(cx, H * .12, 0, cx, H * .12, Math.max(W, H) * .6);
+    g.addColorStop(0, 'rgba(255,170,90,.55)');
+    g.addColorStop(1, 'rgba(255,170,90,0)');
+    ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.globalAlpha = tx === 'vhs' ? .5 : tx === 'halftone' ? .3 : .45;
+    ctx.fillStyle = textureTile(tx);
+    ctx.fillRect(0, 0, W, H);
+  }
+  ctx.restore();
+}
 function postFX(W, H) {
+  drawTexture(W, H);
   const { grain, vignette } = state.project;
   if (vignette > 0) {
     const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .72);
@@ -3277,7 +3762,11 @@ function renderInspector() {
     html += section('Motion & transition',
       fld.select('motion', 'Camera motion', MOTIONS, c.motion) +
       fld.select('inAnim', 'Transition in', TRANSITIONS, c.inAnim) +
-      fld.range('inDur', 'Transition length', 0, 3, .05, c.inDur));
+      fld.range('inDur', 'Transition length', 0, 3, .05, c.inDur) +
+      (isMedia ? `<label class="field"><span class="fl">Keyframe animation</span><select data-anim-preset>` +
+        `<option value="-1" ${!c.keys ? 'selected' : ''}>None</option>` +
+        MOTION_PRESETS.map((p, i) => `<option value="${i}" ${c.animPreset === i ? 'selected' : ''}>${esc(p.name)}</option>`).join('') +
+        `</select></label>` : ''));
   }
   if (isMedia) {
     html += section('Effect', fld.select('fx', 'Effect', FX, c.fx) + (c.fx === 'tint' ? fld.color('tint', 'Tint colour', c.tint) : '') +
@@ -3311,7 +3800,7 @@ function renderInspector() {
       fld.range('ypos', 'Vertical position', 0, 1, .01, c.ypos) +
       fld.select('anim', 'Text animation', [['none', 'None'], ['rise', 'Rise'], ['pop', 'Pop'], ['type', 'Typewriter']], c.anim) +
       fld.range('stroke', 'Outline', 0, 30, 1, c.stroke) + fld.color('strokeColor', 'Outline colour', c.strokeColor) +
-      fld.toggle('box', 'Background box', c.box) + fld.toggle('shadow', 'Drop shadow', c.shadow));
+      fld.toggle('box', 'Background box', c.box) + fld.toggle('shadow', 'Drop shadow', c.shadow) + fld.toggle('gradient', 'Gradient fill', c.gradient) + `<div class="row2">${fld.color('c1', 'Gradient start', c.c1)}${fld.color('c2', 'Gradient end', c.c2)}</div>` + fld.range('glitch', 'Glitch', 0, 30, 1, c.glitch || 0));
   }
   if (c.type === 'solid') html += section('Colour', fld.color('c1', 'Fill', c.c1));
   if (c.type === 'shape') {
@@ -3323,7 +3812,7 @@ function renderInspector() {
     html += section('Gradient', `<div class="row2">${fld.color('c1', 'Start', c.c1)}${fld.color('c2', 'End', c.c2)}</div>` +
       fld.range('angle', 'Angle', 0, 360, 1, c.angle));
   }
-  if (c.type === 'motion') html += section('Animation', `<button class="btn wide" data-act="edit-anim">${icon('sparkle')}Edit animation</button>`);
+  if (c.type === 'motion') html += section('Animation', `<button class="btn wide" data-act="edit-anim">${icon('sparkle')}Edit animation</button>` + fld.select('split', 'Split text', [['letters', 'Letters'], ['words', 'Words']], c.split || 'letters'));
   if (hasSound(c)) {
     html += section('Clean-up', `<button class="btn wide" data-act="silence">${icon('wand')}Remove silences</button>` +
       `<p class="help" style="margin-top:8px">Cuts quiet parts longer than half a second and closes the gaps.</p>`);
@@ -3379,6 +3868,7 @@ function setProjectSettings(p = {}) {
   if (p.grain !== undefined) state.project.grain = clamp(Number(p.grain) || 0, 0, 1);
   if (p.vignette !== undefined) state.project.vignette = clamp(Number(p.vignette) || 0, 0, 1);
   if (p.bg !== undefined && coerce('color', p.bg)) state.project.bg = coerce('color', p.bg);
+  if (p.texture !== undefined && TEXTURES.some(t => t[0] === p.texture)) state.project.texture = p.texture;
   syncProjectUI();
   renderFrame(state.time);
 }
@@ -3397,7 +3887,7 @@ function saveProject() {
 }
 // Reads this format and the older FRAMEFLOW formats, mapping old names along the way.
 function normalizeClip(raw) {
-  const type = ['video', 'image', 'audio', 'text', 'solid', 'gradient', 'shape', 'motion'].includes(raw.type) ? raw.type : 'video';
+  const type = ['video', 'image', 'audio', 'text', 'solid', 'gradient', 'shape', 'motion', 'graphic'].includes(raw.type) ? raw.type : 'video';
   const c = makeClip({ type });
   for (const k of Object.keys(SPEC)) {
     if (k in raw) { const v = coerce(k, raw[k]); if (v !== undefined) c[k] = v; }
@@ -3443,7 +3933,7 @@ function openProject(file) {
         ? d.markers.filter(m => Number.isFinite(m.t)).map(m => ({ id: uid(), t: Math.max(0, m.t), label: String(m.label || 'Marker').slice(0, 40) }))
         : [];
       setAspect(d.project?.aspect || state.project.aspect);
-      setProjectSettings({ name: d.name || 'Imported Project', grain: d.project?.grain, vignette: d.project?.vignette, bg: d.project?.bg });
+      setProjectSettings({ name: d.name || 'Imported Project', grain: d.project?.grain, vignette: d.project?.vignette, bg: d.project?.bg, texture: d.project?.texture });
       state.selected = null;
       renderAll();
       toast('Project opened. Re-import any source files that are missing.');
@@ -3847,7 +4337,7 @@ function motionProps(c, t) {
 // Letter stagger: each character runs the same keyframes, starting a little after the one before it.
 function drawLetters(c, t) {
   const W = canvas.width, H = canvas.height, size = c.fontSize || 150;
-  const chars = [...String(c.text ?? '')];
+  const chars = c.split === 'words' ? String(c.text ?? '').split(/( +)/).filter(Boolean) : [...String(c.text ?? '')];
   ctx.save();
   ctx.font = `${c.weight || 900} ${size}px ${FONTS[c.font] || FONTS.sans}`;
   ctx.textBaseline = 'middle';
@@ -4084,8 +4574,17 @@ function bind() {
   $('#importBtn').onclick = () => $('#mediaInput').click();
   $('#recordBtn').onclick = openRecorder;
   $('#templatesBtn').onclick = openTemplates;
+  $('#autoFiles').addEventListener('change', e => {
+    const files = [...e.target.files];
+    e.target.value = '';
+    if (files.length) runAutoEdit(files);
+  });
   $('#mBody').addEventListener('click', e => {
     const show = e.target.closest('[data-tpl-show]');
+    const auto = e.target.closest('[data-tpl-auto]');
+    const pick = e.target.closest('[data-auto-pick]');
+    if (auto) openAutoEdit(auto.dataset.tplAuto);
+    if (pick) $('#autoFiles').click();
     const use = e.target.closest('[data-tpl-use]');
     if (show) showTemplateEdit(show.dataset.tplShow);
     if (use) useTemplate(use.dataset.tplUse);
@@ -4174,6 +4673,12 @@ function bind() {
     if (em) addSticker(em.dataset.emoji);
   });
   $('#pane-effects').addEventListener('click', e => {
+    const tex = e.target.closest('[data-tex]');
+    if (tex) {
+      state.project.texture = tex.dataset.tex;
+      renderFrame(state.time);
+      return toast(`Texture: ${TEXTURES.find(t => t[0] === tex.dataset.tex)[1]}`);
+    }
     const fxb = e.target.closest('[data-fx]');
     if (fxb) {
       const c = clip(state.selected);
@@ -4202,6 +4707,18 @@ function bind() {
     const c = clip(state.selected);
     if (!c || !hasSound(c)) return toast('Select a clip with sound');
     patchSelected({ afx: b.dataset.afx }, `Sound: ${AUDIO_FX[b.dataset.afx].name}`);
+  });
+  $('#inspector').addEventListener('change', e => {
+    const sel = e.target.closest('[data-anim-preset]');
+    const c = clip(state.selected);
+    if (!sel || !c) return;
+    const i = Number(sel.value);
+    edit(() => {
+      if (i < 0) { c.keys = undefined; c.animPreset = -1; }
+      else { c.keys = sanitizeKeys(MOTION_PRESETS[i].keys); c.animPreset = i; }
+    });
+    renderAll();
+    toast(i < 0 ? 'Animation removed' : `${MOTION_PRESETS[i].name} applied to the clip`);
   });
   $('#pane-transition').addEventListener('click', e => {
     const tr = e.target.closest('[data-in]');
@@ -4503,6 +5020,7 @@ function init() {
   $('#lookGrid').innerHTML = lookChips('none');
   $('#emojiGrid').innerHTML = EMOJIS.map(em => `<button class="emoji-btn" data-emoji="${em}" title="Add ${em}">${em}</button>`).join('');
   $('#tplGrid').innerHTML = Object.entries(TEMPLATES).map(([k, t]) => `<button class="tile" data-tpl="${k}"><span class="pv" style="background:linear-gradient(135deg,#3a2a22,#120f0c);font-size:11px">${esc(t.name)}</span>${esc(t.name)}</button>`).join('');
+  $('#texGrid').innerHTML = TEXTURES.map(([k, name]) => `<button class="tile" data-tex="${k}"><span class="pv" style="background:#14120e;font-size:11px">${name}</span>${name}</button>`).join('');
   $('#fxGrid').innerHTML = FX.map(([k, name]) => `<button class="tile" data-fx="${k}"><span class="pv" style="background:linear-gradient(135deg,#3a2a22,#120f0c);font-size:11px">${name}</span>${name}</button>`).join('');
   $('#afxGrid').innerHTML = Object.entries(AUDIO_FX).map(([k, v]) => `<button class="tile" data-afx="${k}"><span class="pv" style="background:linear-gradient(135deg,#1e3a33,#0c1210);font-size:11px">${v.name}</span>${v.name}</button>`).join('');
   $('#transGrid').innerHTML = TRANSITIONS.map(([k, name]) =>
